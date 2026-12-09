@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0b0e">
+  <meta name="description" content="Rose Tudor — Independent Full-Stack Developer, Brand & SEO Strategist, Local AI Builder, and Security Tester for small businesses and individuals.">
+  <title>FOR HIRE // ROSE TUDOR — RATGAMES STUDIO</title>
+  <style>
+    :root {
+      --bg: #0a0b0e;
+      --panel: #12151f;
+      --panel-2: #171b27;
+      --ink: #edf1f8;
+      --muted: #a9b3c7;
+      --accent: #ff2a46;
+      --mint: #4dff9e;
+      --cyan: #8ceee2;
+      --border: #e6ebf7;
+      --font-mono: 'Courier New', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 32px 32px;
+      padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* Top sticky PSX terminal bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+      background: rgba(10, 11, 14, 0.94);
+      border-bottom: 3px solid var(--border);
+      box-shadow: 0 4px 0 #000;
+      font-family: var(--font-mono);
+    }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--panel-2); color: var(--ink);
+      border: 2px solid var(--border); padding: 7px 12px;
+      font-size: 13px; font-weight: 800; letter-spacing: 0.06em;
+      box-shadow: 3px 3px 0 #000;
+    }
+    .back-btn:hover { background: var(--accent); color: #fff; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.06em;
+      color: var(--mint);
+    }
+    .status-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--mint); box-shadow: 0 0 8px var(--mint);
+      animation: blink 1.8s infinite;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 0; }
+
+    /* Hero card (QR-code first!) */
+    .hero {
+      background: var(--panel);
+      border: 4px solid var(--border);
+      box-shadow: inset 0 0 0 3px var(--accent), 8px 8px 0 #000;
+      padding: 26px 22px;
+      margin-bottom: 28px;
+    }
+    .kicker {
+      display: inline-block;
+      background: var(--accent); color: #fff;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 900;
+      letter-spacing: 0.1em; padding: 5px 10px; margin-bottom: 14px;
+      box-shadow: 3px 3px 0 #000;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-family: var(--font-mono);
+      font-size: clamp(24px, 6vw, 42px);
+      line-height: 1.15; letter-spacing: 0.03em;
+      color: #fff; text-shadow: 3px 3px 0 var(--accent);
+    }
+    .hero-lead {
+      margin: 0 0 18px;
+      font-size: clamp(15px, 2.5vw, 18px);
+      color: var(--ink); max-width: 72ch;
+    }
+    .hero-meta {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      color: var(--cyan);
+    }
+    .hero-meta span {
+      background: #0b0d14; border: 2px solid rgba(230,235,247,0.35);
+      padding: 5px 9px;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 48px; padding: 12px 18px;
+      font-family: var(--font-mono); font-size: 14px; font-weight: 900;
+      letter-spacing: 0.06em; cursor: pointer;
+      border: 3px solid var(--border); box-shadow: 4px 4px 0 #000;
+      transition: transform 0.08s ease;
+    }
+    .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-mint { background: #102a1f; border-color: var(--mint); color: var(--mint); }
+    .btn-ghost { background: var(--panel-2); color: var(--ink); }
+
+    /* Section headers */
+    .sec-hd {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+      border-bottom: 3px solid var(--border); padding-bottom: 8px; margin: 34px 0 18px;
+      font-family: var(--font-mono);
+    }
+    .sec-hd h2 {
+      margin: 0; font-size: clamp(17px, 4vw, 22px);
+      letter-spacing: 0.06em; color: #fff; text-shadow: 2px 2px 0 var(--accent);
+    }
+    .sec-hd span { font-size: 12px; font-weight: 800; color: var(--mint); }
+
+    /* Services grid */
+    .grid-3 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 3px solid rgba(230,235,247,0.45);
+      box-shadow: 5px 5px 0 #000;
+      padding: 18px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-num {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 900;
+      color: var(--accent); letter-spacing: 0.08em;
+    }
+    .card h3 {
+      margin: 0; font-family: var(--font-mono); font-size: 16px;
+      line-height: 1.3; color: #fff;
+    }
+    .card p { margin: 0; font-size: 14px; color: var(--muted); }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+    .tag {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 800;
+      background: #0b0d14; border: 1.5px solid rgba(140,238,226,0.45);
+      color: var(--cyan); padding: 3px 7px;
+    }
+
+    /* Evidence / Shipped Proof Stack */
+    .proof-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px;
+    }
+    .proof {
+      background: var(--panel-2);
+      border: 3px solid var(--border);
+      box-shadow: inset 0 0 0 2px var(--mint), 6px 6px 0 #000;
+      padding: 18px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .proof-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--font-mono);
+    }
+    .proof-top strong { font-size: 17px; color: #fff; }
+    .proof-badge {
+      font-size: 11px; font-weight: 900; padding: 3px 7px;
+      background: #0b0d14; border: 2px solid var(--mint); color: var(--mint);
+    }
+    .proof ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--ink); }
+    .proof li { margin-bottom: 4px; }
+    .proof-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
+    .plink {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 900;
+      padding: 6px 10px; background: #0b0d14; border: 2px solid var(--border);
+      color: var(--ink); box-shadow: 2px 2px 0 #000;
+    }
+    .plink:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* Engagement tiers */
+    .tier-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px;
+    }
+    .tier {
+      background: var(--panel);
+      border: 3px solid rgba(230,235,247,0.45);
+      box-shadow: 5px 5px 0 #000;
+      padding: 16px;
+    }
+    .tier-time {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 900;
+      color: var(--mint); margin-bottom: 6px;
+    }
+    .tier h3 { margin: 0 0 8px; font-family: var(--font-mono); font-size: 16px; color: #fff; }
+    .tier p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    /* Contact / Footer */
+    .contact-box {
+      margin-top: 32px;
+      background: var(--panel);
+      border: 4px solid var(--border);
+      box-shadow: inset 0 0 0 3px var(--mint), 7px 7px 0 #000;
+      padding: 22px 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+    }
+    .contact-box h2 { margin: 0 0 6px; font-family: var(--font-mono); font-size: 20px; color: #fff; }
+    .contact-box p { margin: 0; font-size: 14px; color: var(--muted); max-width: 56ch; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="back-btn" href="./index.html">← RATGAMES</a>
+    <div class="status-pill"><span class="status-dot"></span>FOR HIRE · HALIFAX &amp; REMOTE</div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="kicker">&gt; INDEPENDENT SYSTEMS, WEB &amp; BRAND STUDIO</div>
+      <h1>FOR HIRE // ROSE TUDOR</h1>
+      <p class="hero-lead">
+        Scanned a card or QR code? You're looking at a live studio, not a slide deck. I build fast, zero-bloat websites, cross-platform apps, offline-first AI tools, SEO/brand overhauls, and hardened integrations for <strong>small businesses and individuals</strong>—without agency overhead, bloated retainers, or cloud lock-in.
+      </p>
+      <div class="hero-meta">
+        <span>⚡ 24–72H RAPID TURNAROUND</span>
+        <span>🔒 OFFLINE-FIRST &amp; PRIVACY-SAFE</span>
+        <span>📱 WEB · ANDROID · iOS · DESKTOP</span>
+        <span>📍 HALIFAX, NS · REMOTE WORLDWIDE</span>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="mailto:rose.tudor@msvu.ca?subject=Project%20Inquiry%20%28via%20ratgames%29">EMAIL ROSE FOR A QUOTE ↗</a>
+        <a class="btn btn-mint" href="#proof">INSPECT LIVE PROOF ↓</a>
+        <a class="btn btn-ghost" href="https://github.com/kitten-weed" target="_blank" rel="noopener noreferrer">GITHUB // KITTEN-WEED ↗</a>
+      </div>
+    </section>
+
+    <div class="sec-hd">
+      <h2>01 // CAPABILITIES</h2>
+      <span>FULL-STACK · NO MIDDLEMEN</span>
+    </div>
+    <section class="grid-3">
+      <article class="card">
+        <div class="card-num">[ 01 // RAPID DELIVERY ]</div>
+        <h3>Fast Turnaround Web &amp; Apps</h3>
+        <p>From single-day QR landing pages to full offline-capable PWAs and Capacitor Android/iOS releases. Lean bundles that load instantly on mobile networks and run on $0/mo static infrastructure.</p>
+        <div class="tags"><span class="tag">HTML/JS/CSS</span><span class="tag">PWA</span><span class="tag">ANDROID/iOS</span><span class="tag">SUB-SECOND</span></div>
+      </article>
+
+      <article class="card">
+        <div class="card-num">[ 02 // GROWTH &amp; DISCOVERY ]</div>
+        <h3>SEO, Local Search &amp; Marketing</h3>
+        <p>Technical SEO foundations, semantic markup, Google Business Profile tuning, print-to-web QR funnels, and conversion-focused copywriting built to turn local searchers into actual bookings.</p>
+        <div class="tags"><span class="tag">TECH SEO</span><span class="tag">GBP / MAPS</span><span class="tag">QR FUNNELS</span><span class="tag">CONVERSION</span></div>
+      </article>
+
+      <article class="card">
+        <div class="card-num">[ 03 // VISUAL IDENTITY ]</div>
+        <h3>Brand Management &amp; Art Direction</h3>
+        <p>Unmistakable visual systems—custom 3D/WebGL centerpieces, logos, store promo kits, typography hierarchies, and cohesive cross-platform branding that never looks like a generic template.</p>
+        <div class="tags"><span class="tag">BRAND SYSTEMS</span><span class="tag">3D / WEBGL</span><span class="tag">PROMO KITS</span><span class="tag">UI / UX</span></div>
+      </article>
+
+      <article class="card">
+        <div class="card-num">[ 04 // SYSTEMS &amp; GLUE ]</div>
+        <h3>Systems Integration &amp; Automation</h3>
+        <p>Bridging messy workflows: API integrations, automated build/release pipelines, payment &amp; booking plumbing, and custom C, Rust, Python, or Node.js scripts that cut hours of manual busywork.</p>
+        <div class="tags"><span class="tag">C / RUST</span><span class="tag">PYTHON / NODE</span><span class="tag">APIs</span><span class="tag">CI / CD</span></div>
+      </article>
+
+      <article class="card">
+        <div class="card-num">[ 05 // PRIVATE INTELLIGENCE ]</div>
+        <h3>Offline-First &amp; Local AI</h3>
+        <p>On-device AI utilities, local LLM &amp; audio/DSP pipelines, and zero-telemetry internal tools—so small businesses get modern AI speed while keeping proprietary data strictly on their own hardware.</p>
+        <div class="tags"><span class="tag">LOCAL LLM</span><span class="tag">ZERO-CLOUD</span><span class="tag">DSP / AUDIO</span><span class="tag">DATA PRIVACY</span></div>
+      </article>
+
+      <article class="card">
+        <div class="card-num">[ 06 // HARDENING ]</div>
+        <h3>Security Testing &amp; Hygiene</h3>
+        <p>Practical attack-surface audits, web/client integrity testing, dependency reduction, CSP/HTTPS hardening, and straightforward security fixes tailored to real small-business threat models.</p>
+        <div class="tags"><span class="tag">APPSEC AUDIT</span><span class="tag">HARDENING</span><span class="tag">ANTI-TAMPER</span><span class="tag">ZERO-BLOAT</span></div>
+      </article>
+    </section>
+
+    <div class="sec-hd" id="proof">
+      <h2>02 // SHIPPED EVIDENCE</h2>
+      <span>CLICK &amp; TEST LIVE IN BROWSER</span>
+    </div>
+    <section class="proof-grid">
+      <article class="proof">
+        <div class="proof-top">
+          <strong>RATRNG v6.0</strong>
+          <span class="proof-badge">WEB · ANDROID · iOS</span>
+        </div>
+        <ul>
+          <li>Custom Three.js articulated 3D character &amp; pet rig with bespoke GLSL cel/rim shaders.</li>
+          <li>1,000,000-roll Monte Carlo-validated progression, economy, and multi-ascension engine.</li>
+          <li>Full offline PWA + Capacitor multiplatform build under 500KB total—zero external CDNs.</li>
+        </ul>
+        <div class="proof-links">
+          <a class="plink" href="./apps/ratrng/index.html">PLAY LIVE ↗</a>
+          <a class="plink" href="https://kittenweed.itch.io/ratrng" target="_blank" rel="noopener noreferrer">ITCH.IO ↗</a>
+          <a class="plink" href="https://github.com/kitten-weed/ratrng" target="_blank" rel="noopener noreferrer">SOURCE ↗</a>
+        </div>
+      </article>
+
+      <article class="proof">
+        <div class="proof-top">
+          <strong>B3LL // VOICE STUDIO</strong>
+          <span class="proof-badge">LOCAL DSP · 3D</span>
+        </div>
+        <ul>
+          <li>Real-time browser WebAudio DSP &amp; resonance analysis—100% local, zero audio uploaded.</li>
+          <li>Articulated 3D mascot rig synced live to pitch, energy, and interactive training curriculum.</li>
+          <li>Offline-capable PWA demonstrating privacy-first on-device signal processing.</li>
+        </ul>
+        <div class="proof-links">
+          <a class="plink" href="./apps/b3ll/index.html">LAUNCH LIVE ↗</a>
+          <a class="plink" href="https://kittenweed.itch.io/b3ll" target="_blank" rel="noopener noreferrer">ITCH.IO ↗</a>
+          <a class="plink" href="https://github.com/kitten-weed/b3ll" target="_blank" rel="noopener noreferrer">SOURCE ↗</a>
+        </div>
+      </article>
+
+      <article class="proof">
+        <div class="proof-top">
+          <strong>BENCH &amp; RATGAMES</strong>
+          <span class="proof-badge">SYSTEMS · C / RUST</span>
+        </div>
+        <ul>
+          <li>Low-level C/Rust systems tooling, deterministic local benchmarking, and custom shader consoles.</li>
+          <li>Interactive 3D PSX portfolio hub with automated cross-repo packaging and zero-cost hosting.</li>
+          <li>End-to-end brand identity, 3D-extruded store covers, and mobile-first promo pipelines.</li>
+        </ul>
+        <div class="proof-links">
+          <a class="plink" href="./index.html">3D LOBBY ↗</a>
+          <a class="plink" href="https://github.com/kitten-weed" target="_blank" rel="noopener noreferrer">ALL REPOS ↗</a>
+        </div>
+      </article>
+    </section>
+
+    <div class="sec-hd">
+      <h2>03 // ENGAGEMENT OPTIONS</h2>
+      <span>BUILT FOR SMALL BUSINESSES &amp; INDIVIDUALS</span>
+    </div>
+    <section class="tier-grid">
+      <div class="tier">
+        <div class="tier-time">24–72 HOURS // QUICK WIN</div>
+        <h3>Fix, Audit, or QR Page</h3>
+        <p>Speed/SEO tune-up, Google Business Profile &amp; local search cleanup, security hygiene pass, broken API/site fix, or a sharp QR-ready landing page.</p>
+      </div>
+      <div class="tier">
+        <div class="tier-time">1–2 WEEKS // SPRINT BUILD</div>
+        <h3>Site, Brand, or Automation</h3>
+        <p>Full small-business website + cohesive brand kit, automated workflow/script integration, or a private offline-first AI utility tailored to your business.</p>
+      </div>
+      <div class="tier">
+        <div class="tier-time">CUSTOM SCOPE // SHIP &amp; SCALE</div>
+        <h3>Multiplatform App or Retainer</h3>
+        <p>Custom Web + Android + iOS product, interactive 3D showcase, or lightweight ongoing brand, SEO, and systems support with direct communication.</p>
+      </div>
+    </section>
+
+    <section class="contact-box">
+      <div>
+        <h2>NEED SOMETHING BUILT FAST?</h2>
+        <p>Send a quick note with what you're trying to fix, launch, or automate. Clear scope, straight pricing, zero agency runaround.</p>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="mailto:rose.tudor@msvu.ca?subject=Project%20Inquiry%20%28via%20ratgames%29">ROSE.TUDOR@MSVU.CA ↗</a>
+        <a class="btn btn-ghost" href="./index.html">← BACK TO 3D LOBBY</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

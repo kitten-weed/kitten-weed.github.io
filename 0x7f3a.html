@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>FREEBUFF</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --ink: #ffffff;
+      --mint: #00ff88;
+      --cyan: #00e5ff;
+      --block: 'Press Start 2P', 'Courier New', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink); font-family: var(--block);
+      user-select: none; -webkit-user-select: none;
+    }
+    canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; cursor: pointer; z-index: 1; }
+    #scan {
+      position: fixed; inset: 0; z-index: 2; pointer-events: none;
+      background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0px, rgba(0,0,0,0.22) 1px, transparent 1px, transparent 3px),
+        radial-gradient(ellipse at 50% 48%, transparent 50%, rgba(0,0,0,0.88) 100%);
+    }
+    #top {
+      position: fixed; top: 20px; left: 24px; right: 24px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none;
+    }
+    .logo-txt {
+      font-size: clamp(18px, 2.8vw, 30px); font-weight: 900; letter-spacing: 0.14em;
+      color: var(--ink);
+      text-shadow: 4px 4px 0 #000, 6px 6px 0 var(--mint);
+      pointer-events: auto;
+    }
+    #sfx {
+      pointer-events: auto; background: #000; color: var(--ink);
+      border: 3px solid var(--ink); padding: 8px 12px;
+      font-family: var(--block); font-size: 11px; cursor: pointer;
+      box-shadow: 4px 4px 0 var(--mint);
+    }
+    #sfx:hover, #sfx.on { background: var(--mint); color: #000; border-color: var(--mint); box-shadow: 4px 4px 0 var(--ink); }
+
+    #dock {
+      position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
+      z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 14px;
+      width: min(94vw, 720px); text-align: center; pointer-events: none;
+    }
+    #cta {
+      pointer-events: auto;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 16px 32px;
+      color: #000000; background: var(--mint);
+      border: 4px solid var(--ink);
+      text-decoration: none; font-family: var(--block);
+      font-size: clamp(14px, 2vw, 20px); letter-spacing: 0.12em; text-transform: uppercase;
+      box-shadow: 6px 6px 0 var(--ink), 0 0 36px rgba(0, 255, 136, 0.45);
+      transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+    }
+    #cta:hover {
+      transform: translate(-3px, -3px);
+      background: var(--ink); color: #000; border-color: var(--mint);
+      box-shadow: 9px 9px 0 var(--mint), 0 0 44px rgba(0, 255, 136, 0.7);
+    }
+    #tag {
+      font-size: clamp(10px, 1.3vw, 13px); letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--ink); background: #000; border: 2px solid rgba(255,255,255,0.45);
+      padding: 8px 14px; text-shadow: 2px 2px 0 #000;
+      box-shadow: 4px 4px 0 rgba(0, 255, 136, 0.55);
+    }
+    #tag .m { color: var(--mint); }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div id="scan"></div>
+
+  <header id="top">
+    <div class="logo-txt">FREEBUFF</div>
+    <button id="sfx" type="button" title="Audio">SFX</button>
+  </header>
+
+  <div id="dock">
+    <a id="cta" href="https://freebuff.com/?ref=ref-60a4915f-e287-4bc4-a0ac-338f1051bfcf&via=rewards_link" target="_blank" rel="noopener noreferrer">GET FREEBUFF ↗</a>
+    <div id="tag"><span class="m">$0</span> · ADS PAY · NO SECRETS</div>
+  </div>
+
+  <script src="./apps/b3ll/vendor/three.min.js"></script>
+  <script>
+    let audioOn = false, actx = null;
+    const sfxBtn = document.getElementById('sfx');
+    sfxBtn.addEventListener('click', () => {
+      audioOn = !audioOn;
+      sfxBtn.classList.toggle('on', audioOn);
+      if (audioOn && !actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioOn) chime(540);
+    });
+    function chime(freq) {
+      if (!audioOn || !actx) return;
+      if (actx.state === 'suspended') actx.resume();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(freq, actx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(freq * 1.5, actx.currentTime + 0.12);
+      g.gain.setValueAtTime(0.05, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.18);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.19);
+    }
+
+    const TAGS = [
+      '<span class="m">$0</span> · ADS PAY · NO SECRETS',
+      '<span class="m">APACHE-2.0</span> · CLI + WEB',
+      '<span class="m">NO CARD</span> · NO RENT · NO LOCK-IN'
+    ];
+    let tIdx = 0;
+    const tagEl = document.getElementById('tag');
+
+    const canvas = document.getElementById('gl');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x000000);
+    scene.fog = new THREE.FogExp2(0x000000, 0.062);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 80);
+    camera.position.set(0, 0.85, 6.7);
+    camera.lookAt(0, 0.08, 0);
+
+    scene.add(new THREE.AmbientLight(0x141a24, 0.9));
+    const keyL = new THREE.DirectionalLight(0xffffff, 2.0); keyL.position.set(3.2, 5.2, 4.5); scene.add(keyL);
+    const mintL = new THREE.PointLight(0x00ff88, 4.2, 16); mintL.position.set(0, -1.35, 1.9); scene.add(mintL);
+    const rimL = new THREE.PointLight(0x00e5ff, 2.8, 16); rimL.position.set(-3.6, 2.4, -2.5); scene.add(rimL);
+
+    // High-contrast GLSL grid floor shader
+    const floorUniforms = { uTime: { value: 0 }, uPulse: { value: 0 } };
+    const floorMat = new THREE.ShaderMaterial({
+      transparent: true, uniforms: floorUniforms,
+      vertexShader: `varying vec3 vW; void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vW=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
+      fragmentShader: `
+        precision highp float; varying vec3 vW; uniform float uTime; uniform float uPulse;
+        void main() {
+          float r = length(vW.xz);
+          vec2 g = abs(fract(vW.xz * 0.95 - 0.5) - 0.5) / fwidth(vW.xz * 0.95);
+          float line = 1.0 - min(min(g.x, g.y), 1.0);
+          float ring = smoothstep(0.10, 0.0, abs(r - (1.0 - uPulse) * 6.8)) * uPulse;
+          float glow = exp(-r * 0.45);
+          float fade = smoothstep(14.5, 1.0, r);
+          vec3 mint = vec3(0.0, 1.0, 0.53);
+          vec3 cyan = vec3(0.0, 0.90, 1.0);
+          vec3 col = mix(cyan, mint, glow) * (line * 0.42 + glow * 0.22 + ring * 0.85);
+          gl_FragColor = vec4(col, fade * 0.96);
+        }
+      `
+    });
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), floorMat);
+    floorMesh.rotation.x = -Math.PI * 0.5; floorMesh.position.y = -1.72; scene.add(floorMesh);
+
+    // Architectural monolith pillars with high-contrast edges
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x05070b, roughness: 0.8, metalness: 0.2, flatShading: true });
+    const pillarEdge = new THREE.LineBasicMaterial({ color: 0x1a3830, transparent: true, opacity: 0.85 });
+    [[-5.2, -5.5], [-2.8, -7.8], [2.8, -7.8], [5.2, -5.5]].forEach(([px, pz]) => {
+      const pg = new THREE.BoxGeometry(1.15, 7.2, 1.15);
+      const pm = new THREE.Mesh(pg, pillarMat);
+      pm.position.set(px, 1.88, pz);
+      pm.add(new THREE.LineSegments(new THREE.EdgesGeometry(pg), pillarEdge));
+      scene.add(pm);
+    });
+
+    // Octagonal pedestal
+    const pedGroup = new THREE.Group(); pedGroup.position.set(0, -1.72, 0); scene.add(pedGroup);
+    const pedBaseGeo = new THREE.CylinderGeometry(1.48, 1.78, 0.38, 8);
+    const pedBase = new THREE.Mesh(pedBaseGeo, new THREE.MeshStandardMaterial({ color: 0x090c12, roughness: 0.55, metalness: 0.5, flatShading: true }));
+    pedBase.position.y = 0.19;
+    pedBase.add(new THREE.LineSegments(new THREE.EdgesGeometry(pedBaseGeo), new THREE.LineBasicMaterial({ color: 0x00ff88 })));
+    pedGroup.add(pedBase);
+    const pedRing = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.032, 6, 8), new THREE.MeshBasicMaterial({ color: 0x00ff88 }));
+    pedRing.rotation.x = Math.PI * 0.5; pedRing.position.y = 0.39; pedGroup.add(pedRing);
+
+    // High-contrast faceted Fresnel + sweep GLSL shader
+    const logoUniforms = { uTime: { value: 0 }, uPulse: { value: 0 } };
+    function makeBrandShader(baseHex, accentHex, fresAmt) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: logoUniforms.uTime, uPulse: logoUniforms.uPulse,
+          uBase: { value: new THREE.Color(baseHex) },
+          uAccent: { value: new THREE.Color(accentHex) },
+          uFres: { value: fresAmt }
+        },
+        vertexShader: `varying vec3 vVP; varying vec3 vWP; void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; vec4 mv=viewMatrix*wp; vVP=-mv.xyz; gl_Position=projectionMatrix*mv; }`,
+        fragmentShader: `
+          precision highp float; varying vec3 vVP; varying vec3 vWP;
+          uniform float uTime; uniform float uPulse; uniform vec3 uBase; uniform vec3 uAccent; uniform float uFres;
+          void main() {
+            vec3 N = normalize(cross(dFdx(vVP), dFdy(vVP)));
+            vec3 V = normalize(vVP);
+            vec3 L1 = normalize(vec3(0.55, 0.85, 0.9));
+            float diff = max(dot(N, L1), 0.0);
+            float spec = pow(max(dot(N, normalize(L1 + V)), 0.0), 32.0);
+            float fres = pow(1.0 - max(dot(N, V), 0.0), 2.2);
+            float sweep = smoothstep(0.90, 1.0, sin(vWP.y * 2.4 - uTime * 2.4 + vWP.x * 0.9));
+            vec3 col = uBase * (0.48 + diff * 0.65) + uAccent * (fres * uFres + sweep * 0.65 + uPulse * 0.75) + vec3(1.0) * spec * 0.8;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+    }
+
+    const whiteMat = makeBrandShader(0xffffff, 0x00ff88, 0.85);
+    const darkMat  = makeBrandShader(0x0b1018, 0x00e5ff, 1.15);
+    const mintEdge = new THREE.LineBasicMaterial({ color: 0x00ff88 });
+    const inkEdge  = new THREE.LineBasicMaterial({ color: 0x000000 });
+
+    // Single low-poly Freebuff stepped-"F" mark (zero z-fighting)
+    const logoRoot = new THREE.Group(); logoRoot.position.set(0, 0.30, 0); scene.add(logoRoot);
+    function bar(w, h, d, mat, pos, edge) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(pos[0], pos[1], pos[2]);
+      if (edge) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edge));
+      logoRoot.add(m); return m;
+    }
+    bar(0.44, 2.28, 0.48, whiteMat, [-0.68, 0.0, 0], inkEdge);
+    bar(1.38, 0.44, 0.48, whiteMat, [0.23, 0.92, 0], inkEdge);
+    bar(0.40, 1.02, 0.50, darkMat,  [-0.08, -0.61, 0.04], mintEdge);
+    bar(1.18, 0.38, 0.50, whiteMat, [0.31, 0.09, 0.04], mintEdge);
+    const cursorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.40, 0.34), new THREE.MeshBasicMaterial({ color: 0x00ff88 }));
+    cursorMesh.position.set(0.68, -0.92, 0.04); logoRoot.add(cursorMesh);
+
+    // Rising phosphor motes
+    const moteCount = 48, motePos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i++) {
+      const a = (i / moteCount) * Math.PI * 2, rad = 1.4 + (i % 5) * 0.72;
+      motePos[i*3] = Math.cos(a) * rad; motePos[i*3+1] = -1.6 + (i % 9) * 0.45; motePos[i*3+2] = Math.sin(a) * rad;
+    }
+    const moteGeo = new THREE.BufferGeometry(); moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    scene.add(new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0x00ff88, size: 0.065 })));
+
+    let mx = 0, my = 0, pulse = 0;
+    window.addEventListener('pointermove', (e) => { mx = (e.clientX / window.innerWidth) * 2 - 1; my = -(e.clientY / window.innerHeight) * 2 + 1; });
+    canvas.addEventListener('click', () => {
+      pulse = 1.0; chime(440 + tIdx * 100);
+      tIdx = (tIdx + 1) % TAGS.length; tagEl.innerHTML = TAGS[tIdx];
+    });
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function tick() {
+      requestAnimationFrame(tick);
+      const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+      pulse = Math.max(0, pulse - dt * 1.4);
+      floorUniforms.uTime.value = t; floorUniforms.uPulse.value = pulse;
+      logoUniforms.uTime.value = t; logoUniforms.uPulse.value = pulse;
+      logoRoot.rotation.y += ((mx * 0.45 + Math.sin(t * 0.5) * 0.24 + pulse * 0.9) - logoRoot.rotation.y) * 0.08;
+      logoRoot.rotation.x += ((-my * 0.2 + Math.sin(t * 0.7) * 0.05) - logoRoot.rotation.x) * 0.08;
+      logoRoot.position.y = 0.30 + Math.sin(t * 1.45) * 0.11 + pulse * 0.1;
+      cursorMesh.visible = Math.floor(t * 2.2) % 2 === 0 || pulse > 0.2;
+      mintL.intensity = 4.0 + Math.sin(t * 2.0) * 0.5 + pulse * 3.2;
+      pedRing.rotation.z = t * 0.18;
+      const arr = moteGeo.attributes.position.array;
+      for (let i = 0; i < moteCount; i++) { arr[i*3+1] += dt * 0.26; if (arr[i*3+1] > 2.6) arr[i*3+1] = -1.6; }
+      moteGeo.attributes.position.needsUpdate = true;
+      renderer.render(scene, camera);
+    }
+    tick();
+  </script>
+</body>
+</html>
