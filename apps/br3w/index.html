@@ -3,349 +3,179 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>br3w // PSX Quantum Apothecary</title>
+<title>br3w // Quantum Apothecary</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #07050c;
-    --panel: rgba(10, 7, 18, 0.90);
-    --line: rgba(255, 31, 75, 0.48);
-    --line-dim: rgba(248, 242, 236, 0.22);
-    --red: #ff1f4b;
-    --bone: #f8f2ec;
-    --ash: #c8bed8;
-    --mint: #5eead4;
+    --bg: #0f0d1c;
+    --panel: rgba(14, 12, 26, 0.92);
+    --line: rgba(125, 211, 200, 0.36);
+    --line-dim: rgba(196, 188, 224, 0.22);
+    --accent: #8ea8ff;
+    --rose: #e07a9a;
+    --bone: #f2eef8;
+    --ash: #b8aed0;
+    --mint: #7dd3c8;
     --gold: #facc15;
-    --violet: #c084fc;
+    --gold-soft: #f2c97d;
+    --violet: #c4b5fd;
     --pix: "Silkscreen", "Courier New", monospace;
-    --pix-body: "VT323", "Courier New", monospace;
-    --stroke: -3px -3px 0 #05030a, 3px -3px 0 #05030a, -3px 3px 0 #05030a, 3px 3px 0 #05030a, 0 0 16px rgba(5,3,10,0.98);
-    --stroke-sm: -2px -2px 0 #05030a, 2px -2px 0 #05030a, -2px 2px 0 #05030a, 2px 2px 0 #05030a, 0 0 10px rgba(5,3,10,0.95);
+    --px-shadow: 2px 2px 0 #080612;
+    --px-shadow-sm: 1px 1px 0 #080612;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
     background: var(--bg); color: var(--bone);
-    font-family: var(--pix-body);
+    font-family: var(--pix);
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: grayscale;
+    font-smooth: never;
+    text-rendering: optimizeSpeed;
     user-select: none; -webkit-user-select: none;
     image-rendering: pixelated;
   }
   #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: grab; }
   #stage:active { cursor: grabbing; }
-  canvas { display: block; width: 100%; height: 100%; }
+  #stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  #stage canvas.world-canvas { z-index: 1; image-rendering: auto; }
+  #stage canvas.text-canvas { z-index: 5; pointer-events: none; image-rendering: pixelated; }
   .hidden { display: none !important; }
 
-  /* PSX CRT SCANLINE & PHOSPHOR OVERLAY */
   #crt-overlay {
     position: fixed; inset: 0; pointer-events: none; z-index: 4;
     background:
-      repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0px, rgba(0,0,0,0.22) 1px, transparent 1px, transparent 3px),
-      radial-gradient(circle at 50% 48%, transparent 56%, rgba(4,2,8,0.58) 100%);
-    opacity: 0.72; transition: opacity 0.2s;
+      repeating-linear-gradient(0deg, rgba(8,6,18,0.13) 0px, rgba(8,6,18,0.13) 1px, transparent 1px, transparent 3px),
+      radial-gradient(circle at 50% 48%, transparent 58%, rgba(10,8,22,0.38) 100%);
+    opacity: 0.09; transition: opacity 0.2s;
   }
   #crt-overlay.off { opacity: 0; }
 
-  /* OPENING TITLE SCREEN — ASCII ART "br3w" */
+  /* OPENING TITLE SCREEN */
   #title-screen {
     position: fixed; inset: 0; z-index: 60;
-    background: radial-gradient(circle at 50% 44%, rgba(28, 12, 46, 0.92) 0%, rgba(5, 3, 10, 0.98) 72%);
+    background: radial-gradient(circle at 50% 44%, rgba(20, 18, 40, 0.88) 0%, rgba(10, 9, 20, 0.96) 74%);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 18px; padding: 24px; text-align: center;
-    transition: opacity 0.35s ease;
+    gap: 20px; padding: 20px; text-align: center;
+    transition: opacity 0.36s ease;
   }
   #title-screen.gone { opacity: 0; pointer-events: none; }
-  #title-ascii {
-    font-family: "Courier New", monospace;
-    font-size: clamp(11px, 2.05vw, 21px);
-    line-height: 1.08;
-    font-weight: 900;
-    color: var(--red);
-    text-shadow: 0 0 18px rgba(255,31,75,0.75), 3px 3px 0 #1e0a2e;
-    white-space: pre;
-    letter-spacing: 0.04em;
-    animation: titleGlow 2.4s ease-in-out infinite alternate;
+  .logo-lockup {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    max-width: 96vw; overflow: hidden;
   }
-  @keyframes titleGlow {
-    from { text-shadow: 0 0 14px rgba(255,31,75,0.6), 3px 3px 0 #1e0a2e; }
-    to   { text-shadow: 0 0 28px rgba(250,204,21,0.55), 3px 3px 0 #4d0818; }
+  #title-ansi-main {
+    font-family: "Courier New", "Menlo", monospace;
+    font-size: clamp(6.5px, 2.05vw, 17px);
+    line-height: 1.0; letter-spacing: 0; white-space: pre;
+    filter: drop-shadow(0 0 16px rgba(85, 170, 255, 0.25));
   }
-  #title-sub {
-    font-family: var(--pix); font-size: 12px; letter-spacing: 0.18em; color: var(--mint);
-    text-shadow: var(--stroke-sm);
-  }
-  #title-glyph-strip {
-    font-family: "Courier New", monospace; font-size: 15px; letter-spacing: 0.24em;
-    color: var(--gold); opacity: 0.85;
+  #title-ansi-sub {
+    font-family: "Courier New", "Menlo", monospace;
+    font-size: clamp(3.4px, 0.90vw, 9.5px);
+    line-height: 1.08; letter-spacing: 0; white-space: pre;
+    opacity: 0.94;
   }
   #btn-enter-shop {
     margin-top: 8px;
-    font-family: var(--pix); font-size: 13px; letter-spacing: 0.1em;
-    padding: 13px 28px; background: rgba(255,31,75,0.16);
-    border: 2px solid var(--red); color: var(--bone);
-    box-shadow: 0 4px 0 #4d0818, 0 0 20px rgba(255,31,75,0.3);
-    cursor: pointer; transition: transform 0.08s, background 0.14s;
+    font-family: var(--pix); font-size: 12px; letter-spacing: 0.14em;
+    padding: 12px 30px; background: rgba(85, 136, 255, 0.14);
+    border: 2px solid var(--mint); color: var(--bone);
+    box-shadow: 0 3px 0 #141838;
+    cursor: pointer; transition: transform 0.08s, background 0.14s, border-color 0.14s;
   }
-  #btn-enter-shop:hover { background: rgba(255,31,75,0.32); border-color: var(--gold); color: var(--gold); }
+  #btn-enter-shop:hover { background: rgba(125, 211, 200, 0.22); border-color: var(--gold); color: var(--gold); }
   #btn-enter-shop:active { transform: translateY(2px); }
 
-  /* MULTI-BEAT ACT CUTSCENE OVERLAY (PLAYER-PACED, ZERO AUTO-RUSH) */
-  #cutscene-layer {
-    position: fixed; inset: 0; z-index: 55; pointer-events: none;
-    display: none; flex-direction: column; justify-content: space-between;
+  /* MINIMAL TOP-RIGHT UTILITY STRIP ONLY */
+  #util-bar {
+    position: fixed; top: 10px; right: 12px; z-index: 14;
+    display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;
   }
-  #cutscene-layer.show { display: flex; pointer-events: auto; }
-  #cutscene-layer.interactive-step { pointer-events: none; }
-  #cutscene-layer.interactive-step .cs-bar { pointer-events: auto; }
-  #cutscene-layer.interactive-step #cs-center {
-    pointer-events: none;
-    background: linear-gradient(180deg, rgba(4,2,8,0.0) 0%, rgba(4,2,8,0.0) 68%, rgba(4,2,8,0.72) 100%);
-  }
-  .cs-bar {
-    height: clamp(54px, 10vh, 88px);
-    background: #040208;
-    border-color: var(--red);
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 24px;
-  }
-  .cs-bar.top { border-bottom: 2px solid var(--red); }
-  .cs-bar.bot { border-top: 2px solid var(--red); }
-  #cs-kicker { font-family: var(--pix); font-size: 12px; color: var(--red); letter-spacing: 0.16em; }
-  #cs-step-dots { display: flex; gap: 8px; align-items: center; }
-  .cs-dot { width: 10px; height: 10px; border: 1px solid var(--ash); background: transparent; }
-  .cs-dot.on { background: var(--gold); border-color: var(--gold); }
-  #cs-center {
-    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-    padding: 20px 24px 28px;
-    background: linear-gradient(180deg, rgba(4,2,8,0.18) 0%, rgba(4,2,8,0.05) 55%, rgba(4,2,8,0.82) 100%);
-    text-align: center; gap: 10px;
-  }
-  #cs-ascii {
-    font-family: "Courier New", monospace; font-size: clamp(13px, 1.8vw, 19px);
-    line-height: 1.15; color: var(--mint); white-space: pre;
-    text-shadow: 0 0 14px rgba(94,234,212,0.55), var(--stroke-sm);
-  }
-  #cs-title {
-    font-family: var(--pix); font-size: clamp(20px, 3.6vw, 38px); color: var(--bone);
-    text-shadow: var(--stroke); letter-spacing: 0.06em;
-  }
-  #cs-spec {
-    font-family: var(--pix); font-size: 12px; color: var(--gold);
-    text-shadow: var(--stroke-sm); max-width: 680px; line-height: 1.5;
-  }
-  .cs-actions { display: flex; gap: 10px; align-items: center; }
-
-  /* CENTERED PANEL-FREE PIXEL HUD ABOVE SHOP */
-  #hud-center-top {
-    position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
-    display: flex; flex-direction: column; align-items: center; text-align: center;
-    gap: 2px; pointer-events: none; z-index: 12; width: min(720px, 90vw);
-  }
-  .eyebrow-row {
-    display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
-    font-family: var(--pix); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: #ff4d79;
-    text-shadow: var(--stroke-sm);
-  }
-  .badge-pill {
-    color: var(--gold); border: 1px solid rgba(250,204,21,0.55);
-    padding: 1px 6px; background: rgba(10,7,18,0.65);
-  }
-  #coin-val {
-    font-family: var(--pix); font-size: clamp(32px, 4.4vw, 48px); line-height: 1.02;
-    color: var(--gold); text-shadow: var(--stroke); letter-spacing: 0.04em;
-  }
-  #rate-row {
-    display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;
-    font-family: var(--pix); font-size: 12px; color: var(--mint); text-shadow: var(--stroke-sm);
-  }
-  #rate-row .sep { color: rgba(248,242,236,0.35); }
-  #streak-badge { color: var(--red); }
-  #streak-badge.hot { color: var(--gold); }
-
-  #stock-strip {
-    display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
-    margin-top: 3px; font-family: var(--pix); font-size: 11px; text-shadow: var(--stroke-sm);
-  }
-  .stk-item { display: inline-flex; align-items: center; gap: 4px; }
-  .stk-reag { color: #86efac; }
-  .stk-elix { color: #ff5c82; }
-  .stk-chrm { color: #5eead4; }
-  .stk-relc { color: #c084fc; }
-
-  #meters-row {
-    display: flex; align-items: center; justify-content: center; gap: 10px;
-    margin-top: 3px; width: min(420px, 84vw);
-  }
-  .meter-box { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-  .meter-head {
-    display: flex; justify-content: space-between; font-family: var(--pix);
-    font-size: 9.5px; text-shadow: var(--stroke-sm); color: var(--ash);
-  }
-  .meter-track {
-    position: relative; height: 8px; background: rgba(6,4,12,0.82);
-    border: 1px solid rgba(248,242,236,0.38); overflow: hidden;
-  }
-  .meter-zone {
-    position: absolute; top: 0; bottom: 0; left: 65%; width: 25%;
-    background: rgba(250,204,21,0.28); border-left: 1px solid var(--gold); border-right: 1px solid var(--gold);
-  }
-  .meter-fill { height: 100%; width: 0%; transition: width 0.08s linear; }
-  #temp-fill { background: linear-gradient(90deg, #5eead4, #facc15, #ff1f4b); }
-  #rush-fill { background: linear-gradient(90deg, #ff1f4b, #facc15); }
-
-  /* LEFT-BOTTOM QUANTUM FUNCTION QUEUE TICKER */
-  #queue-rail {
-    position: fixed; left: 16px; bottom: 16px; z-index: 12;
-    display: flex; flex-direction: column; gap: 8px; width: 244px; pointer-events: none;
-  }
-  .queue-title {
-    font-family: var(--pix); font-size: 10px; letter-spacing: 0.1em;
-    color: var(--red); text-shadow: var(--stroke-sm);
-  }
-  #queue-cards { display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
-  .q-card {
-    background: var(--panel); border: 1px solid var(--line);
-    padding: 7px 9px; cursor: pointer; transition: transform 0.1s, border-color 0.12s;
-    display: flex; flex-direction: column; gap: 4px;
-  }
-  .q-card:hover { transform: translateX(3px); border-color: var(--gold); }
-  .q-card.vip { border-color: var(--gold); box-shadow: 0 0 12px rgba(250,204,21,0.25); }
-  .q-card.ready { border-color: var(--mint); }
-  .q-top {
-    display: flex; justify-content: space-between; align-items: center;
-    font-family: var(--pix); font-size: 9.5px;
-  }
-  .q-fn { color: var(--mint); font-weight: 700; }
-  .q-card.vip .q-fn { color: var(--gold); }
-  .q-order { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-family: var(--pix); }
-  .q-payout { color: var(--gold); font-size: 10px; }
-  .q-pat { height: 4px; background: rgba(255,255,255,0.12); overflow: hidden; }
-  .q-pat-bar { height: 100%; background: var(--mint); transition: width 0.1s linear; }
-  .q-pat-bar.low { background: var(--red); }
-
-  /* RIGHT-ALIGNED COMPACT CONTROL & SHOP DOCK */
-  #right-rail {
-    position: fixed; top: 14px; right: 16px; bottom: 16px; z-index: 14;
-    display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end;
-    pointer-events: none; width: min(334px, 42vw);
-  }
-  #top-controls-wrap {
-    display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: auto;
-  }
-  .chip-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+  .chip-row { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
   .chip-btn {
-    font-family: var(--pix); font-size: 10px; letter-spacing: 0.04em;
+    font-family: var(--pix); font-size: 10px;
     color: var(--bone); background: var(--panel);
-    border: 1px solid var(--line-dim); padding: 5px 8px;
-    cursor: pointer; transition: border-color 0.12s, background 0.12s, color 0.12s;
+    border: 1px solid var(--line-dim); padding: 4px 7px;
+    cursor: pointer; text-shadow: var(--px-shadow-sm);
   }
-  .chip-btn:hover { border-color: var(--red); color: #fff; }
-  .chip-btn.active { border-color: var(--red); background: rgba(255,31,75,0.22); color: #fff; }
-  .chip-btn.gold { border-color: rgba(250,204,21,0.7); color: var(--gold); }
-  .chip-btn.gold:hover { background: rgba(250,204,21,0.18); }
+  .chip-btn:hover { border-color: var(--mint); color: #fff; }
+  .chip-btn.active { border-color: var(--accent); background: rgba(142,168,255,0.22); color: #fff; }
+  .chip-btn.gold { border-color: var(--gold); color: var(--gold); background: rgba(250,204,21,0.12); }
+  .chip-btn.gold:hover { background: rgba(250,204,21,0.25); }
 
-  #right-bottom-stack {
-    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
-    width: 100%; pointer-events: auto;
-  }
-  #dock-wrap {
-    width: 100%; background: var(--panel); border: 1px solid var(--line);
-    padding: 8px; display: flex; flex-direction: column; gap: 6px;
-  }
-  #dock-head {
-    display: flex; justify-content: space-between; align-items: center;
-    font-family: var(--pix); font-size: 10px; color: var(--red);
-  }
-  #upgrades-dock {
-    display: flex; flex-direction: column; gap: 5px; max-height: 205px; overflow-y: auto;
-  }
-  .upg-row {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    padding: 6px 7px; border: 1px solid rgba(248,242,236,0.18); background: rgba(16,11,28,0.82);
-    cursor: pointer; transition: border-color 0.1s;
-  }
-  .upg-row:hover { border-color: var(--gold); }
-  .upg-row.cant { opacity: 0.5; }
-  .upg-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .upg-name { font-family: var(--pix); font-size: 10px; color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .upg-eff { font-size: 14px; color: var(--mint); line-height: 1; }
-  .upg-cost { font-family: var(--pix); font-size: 10px; color: var(--gold); white-space: nowrap; }
-
-  #action-pad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
-  .big-act {
-    font-family: var(--pix); font-size: 10.5px; letter-spacing: 0.04em;
-    padding: 10px 8px; background: var(--panel); color: var(--bone);
-    border: 2px solid var(--red); cursor: pointer;
-    box-shadow: 0 3px 0 #4d0818; transition: transform 0.06s, background 0.1s; text-align: center;
-  }
-  .big-act:hover:not(:disabled) { background: rgba(255,31,75,0.22); }
-  .big-act:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #4d0818; }
-  .big-act:disabled { opacity: 0.42; cursor: not-allowed; border-color: var(--line-dim); box-shadow: none; }
-  .big-act.green { border-color: #4ade80; box-shadow: 0 3px 0 #14532d; }
-  .big-act.mint { border-color: var(--mint); box-shadow: 0 3px 0 #115e59; }
-  .big-act.gold { border-color: var(--gold); color: var(--gold); box-shadow: 0 3px 0 #713f12; }
-  .big-act.rush-ready { animation: pulseGold 0.9s infinite alternate; }
-  @keyframes pulseGold {
-    from { box-shadow: 0 0 8px rgba(250,204,21,0.35), 0 3px 0 #713f12; }
-    to   { box-shadow: 0 0 20px rgba(250,204,21,0.85), 0 3px 0 #713f12; }
-  }
-
-  #recipe-bar { display: flex; gap: 5px; width: 100%; }
-  .rec-btn {
-    flex: 1; font-family: var(--pix); font-size: 9.5px; padding: 5px 4px;
-    background: var(--panel); border: 1px solid var(--line-dim); color: var(--ash);
-    cursor: pointer; text-align: center;
-  }
-  .rec-btn.active { border-color: var(--mint); color: #fff; background: rgba(94,234,212,0.16); }
-  .rec-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-
+  /* FLOATING ETHER NUMBERS & POPUPS */
   #popups { position: fixed; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
   .pop {
-    position: absolute; font-family: var(--pix); font-size: 13px;
-    text-shadow: var(--stroke-sm); white-space: nowrap;
-    transform: translate(-50%, -50%); animation: popFloat 0.95s ease-out forwards;
+    position: absolute; font-family: var(--pix); font-size: 14px;
+    text-shadow: var(--px-shadow); white-space: nowrap;
+    transform: translate(-50%, -50%); animation: popFloat 0.9s steps(12, end) forwards;
   }
   @keyframes popFloat {
-    0% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
-    100% { opacity: 0; transform: translate(-50%, -140%) scale(0.95); }
+    0% { opacity: 1; transform: translate(-50%, -50%); }
+    100% { opacity: 0; transform: translate(-50%, -145%); }
   }
-  #hover-tag {
-    position: fixed; pointer-events: none; z-index: 22; display: none;
-    font-family: var(--pix); font-size: 10px; padding: 4px 7px;
-    background: rgba(7,5,12,0.92); border: 1px solid var(--red); color: var(--bone);
+  .ether-num {
+    position: absolute; font-family: "Courier New", monospace; font-weight: 700;
+    font-size: 14px; text-shadow: var(--px-shadow-sm); white-space: nowrap;
+    pointer-events: none; will-change: transform, opacity;
   }
   #banner-toast {
-    position: fixed; top: 148px; left: 50%; transform: translateX(-50%);
-    font-family: var(--pix); font-size: 11px; padding: 6px 12px;
-    background: rgba(7,5,12,0.94); border: 1px solid var(--gold); color: var(--gold);
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    font-family: var(--pix); font-size: 11px; padding: 5px 10px;
+    background: rgba(10, 8, 20, 0.90); border: 1px solid var(--gold); color: var(--gold);
+    text-shadow: var(--px-shadow-sm);
     z-index: 25; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
   }
   #banner-toast.show { opacity: 1; }
 
-  /* MODALS: 220-NODE SHOP BLUEPRINT & MIDNIGHT CHARTER */
+  /* 4D ENTITY UNIFIED MERCHANT MODAL (OPENS ONLY WHEN YOU CLICK THE 4D CUSTOMER!) */
   .overlay-bg {
-    position: fixed; inset: 0; z-index: 50; background: rgba(4,3,8,0.88);
-    display: none; align-items: center; justify-content: center; padding: 16px;
+    position: fixed; inset: 0; z-index: 50; background: rgba(4, 3, 8, 0.84);
+    display: none; align-items: center; justify-content: center; padding: 14px;
   }
   .overlay-bg.open { display: flex; }
   .modal-card {
-    width: min(1140px, 96vw); height: min(760px, 92vh);
-    background: #090612; border: 2px solid var(--red);
+    width: min(1100px, 96vw); height: min(740px, 92vh);
+    background: #06050b; border: 2px solid var(--gold);
     display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 0 38px rgba(250, 204, 21, 0.20);
   }
   .modal-head {
     display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-    padding: 10px 14px; border-bottom: 1px solid var(--line);
-    font-family: var(--pix); font-size: 12px; color: var(--bone);
+    padding: 10px 14px; border-bottom: 1px solid rgba(250, 204, 21, 0.35);
+    font-size: 12px; color: var(--gold); text-shadow: var(--px-shadow-sm);
   }
   .modal-toolbar {
     display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 12px;
-    border-bottom: 1px solid var(--line-dim); background: rgba(14,10,24,0.85);
+    border-bottom: 1px solid var(--line-dim); background: #0c0a16;
+    align-items: center; justify-content: space-between;
   }
+  .tab-pane { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+  .tab-pane.active { display: flex; }
+  .wares-scroll {
+    flex: 1; overflow-y: auto; padding: 14px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 8px; align-content: start;
+  }
+  .upg-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 10px; border: 1px solid rgba(250, 204, 21, 0.28); background: #100e1c;
+    cursor: pointer;
+  }
+  .upg-row:hover { border-color: var(--gold); background: #171429; }
+  .upg-row.cant { opacity: 0.45; border-color: var(--line-dim); }
+  .upg-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .upg-name { font-size: 11px; color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .upg-eff { font-size: 10px; color: var(--mint); }
+  .upg-cost { font-size: 11px; color: var(--gold); white-space: nowrap; }
+
   #tree-viewport {
     position: relative; flex: 1; overflow: hidden; cursor: grab;
-    background: radial-gradient(circle at 50% 50%, #150e26 0%, #07050c 72%);
+    background: radial-gradient(circle at 50% 50%, #141024 0%, #06050b 72%);
   }
   #tree-viewport:active { cursor: grabbing; }
   #tree-world { position: absolute; top: 0; left: 0; width: 4000px; height: 4000px; transform-origin: 0 0; }
@@ -353,35 +183,33 @@
   #tree-nodes { position: absolute; inset: 0; }
   .t-node {
     position: absolute; width: 34px; height: 34px; transform: translate(-50%, -50%);
-    border: 2px solid rgba(248,242,236,0.28); background: #0d081a;
+    border: 2px solid rgba(248,242,236,0.25); background: #0c0a18;
     display: flex; align-items: center; justify-content: center;
-    font-family: var(--pix); font-size: 11px; color: var(--ash); cursor: pointer;
+    font-size: 9px; color: var(--ash); cursor: pointer;
   }
   .t-node.unlocked { border-color: var(--mint); color: #fff; }
-  .t-node.owned { border-color: var(--gold); background: rgba(250,204,21,0.22); color: var(--gold); }
-  .t-node.affordable { box-shadow: 0 0 12px rgba(94,234,212,0.75); }
-  .t-node.selected { outline: 2px solid var(--red); outline-offset: 2px; }
+  .t-node.owned { border-color: var(--gold); background: rgba(250,204,21,0.20); color: var(--gold); }
+  .t-node.affordable { box-shadow: 0 0 10px rgba(125,211,200,0.7); }
+  .t-node.selected { outline: 2px solid var(--gold); outline-offset: 2px; }
   #tree-inspector {
     display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-    padding: 10px 14px; border-top: 1px solid var(--line); background: #0d0818;
-    font-family: var(--pix); font-size: 11px;
+    padding: 10px 14px; border-top: 1px solid rgba(250,204,21,0.3); background: #0c0a16;
+    font-size: 11px;
   }
   .modal-body-scroll { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
   .charter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
   .charter-card {
-    background: #110b20; border: 1px solid var(--line-dim); padding: 10px;
+    background: #100e1c; border: 1px solid var(--line-dim); padding: 10px;
     display: flex; flex-direction: column; gap: 5px; cursor: pointer;
   }
   .charter-card:hover { border-color: var(--gold); }
-  .charter-card.owned { border-color: var(--mint); background: rgba(94,234,212,0.1); }
-  .charter-card .c-title { font-family: var(--pix); font-size: 10px; color: var(--bone); }
-  .charter-card .c-eff { font-size: 16px; color: var(--mint); }
-  .charter-card .c-cost { font-family: var(--pix); font-size: 10px; color: var(--gold); }
+  .charter-card.owned { border-color: var(--mint); background: rgba(125,211,200,0.1); }
+  .charter-card .c-title { font-size: 10px; color: var(--bone); }
+  .charter-card .c-eff { font-size: 10px; color: var(--mint); }
+  .charter-card .c-cost { font-size: 10px; color: var(--gold); }
 
-  @media (max-width: 780px) {
-    #queue-rail { width: 185px; left: 8px; bottom: 8px; }
-    #right-rail { width: 215px; right: 8px; top: 8px; bottom: 8px; }
-    #coin-val { font-size: 28px; }
+  @media (max-width: 720px) {
+    #util-bar .chip-btn { font-size: 8px; padding: 3px 5px; }
   }
 </style>
 </head>
@@ -389,256 +217,156 @@
   <div id="stage"></div>
   <div id="crt-overlay"></div>
   <div id="popups"></div>
-  <div id="hover-tag"></div>
   <div id="banner-toast"></div>
 
-  <!-- ASCII ART OPENING SCREEN: br3w -->
+  <!-- DESIGNED ANSI ART OPENING SCREEN -->
   <div id="title-screen">
-    <pre id="title-ascii">
-██████╗ ██████╗ ██████╗ ██╗    ██╗
-██╔══██╗██╔══██╗╚════██╗██║    ██║
-██████╔╝██████╔╝ █████╔╝██║ █╗ ██║
-██╔══██╗██╔══██╗ ╚═══██╗██║███╗██║
-██████╔╝██║  ██║██████╔╝╚███╔███╔╝
-╚═════╝ ╚═╝  ╚═╝╚═════╝  ╚══╝╚══╝ </pre>
-    <div id="title-sub">PSX WIREFRAME QUANTUM APOTHECARY // v1.2</div>
-    <div id="title-glyph-strip">Ψ(x) · ∫dx · ∇×E · ⟨φ|ψ⟩ · λx.x · ħω · e^iπ</div>
-    <button id="btn-enter-shop">[ OPEN SHOP // PRESS ENTER ]</button>
+    <div class="logo-lockup">
+      <pre id="title-ansi-main"><span style="color:#0000aa">▄▄▄▄▄▄▄▄▄▄</span><span style="color:#aaaaaa">  </span><span style="color:#0000aa">▄▄▄▄▄▄▄▄▄▄</span><span style="color:#aaaaaa">  </span><span style="color:#0000aa">▄▄▄▄▄▄▄▄▄▄▄</span><span style="color:#aaaaaa">  </span><span style="color:#0000aa">▄▄▄▄</span><span style="color:#aaaaaa">   </span><span style="color:#0000aa">▄▄▄▄</span><span style="color:#aaaaaa"> </span>
+<span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">████████</span><span style="color:#ffffff;background:#aaaaaa">▄</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">████████</span><span style="color:#ffffff;background:#aaaaaa">▄</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">█████████</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background:#00aaaa">██</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa">   </span><span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">██</span><span style="color:#ffffff">█</span><span style="color:#0000aa">█</span>
+<span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">▓▓▓▓▓▓▓▓▓</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">▓▓▓▓▓▓▓▓▓</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">▓▓▓▓▓▓▓▓▓</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">▓▓▓</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa">   </span><span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">▓▓▓</span><span style="color:#0000aa">█</span>
+<span style="color:#0000aa">█</span><span style="color:#aaaaaa;background:#0000aa">▄▄▄</span><span style="color:#0000aa">█▀█</span><span style="color:#ffffff;background:#00aaaa">▒▒▒</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#aaaaaa;background:#0000aa">▄▄▄</span><span style="color:#0000aa">█▀█</span><span style="color:#ffffff;background:#00aaaa">▒▒▒</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">▒▒▒</span><span style="color:#0000aa">█▀█</span><span style="color:#ffffff;background:#00aaaa">▒▒▒</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">▒▒▒</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa">   </span><span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">▒▒▒</span><span style="color:#0000aa">█</span>
+<span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">░░░</span><span style="color:#0000aa">█▄█</span><span style="color:#ffffff;background:#00aaaa">░░░</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">░░░</span><span style="color:#0000aa">█▄█</span><span style="color:#ffffff;background:#00aaaa">░░░</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">▀▀▀▀█▄█</span><span style="color:#ffffff;background:#00aaaa">░░░</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#ffffff;background:#00aaaa">░░░</span><span style="color:#0000aa">█▄▄▄█</span><span style="color:#ffffff;background:#00aaaa">░░░</span><span style="color:#0000aa">█</span>
+<span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">░░░</span><span style="color:#aaaaaa;background:#0000aa">▀▀▀</span><span style="color:#5555ff;background:#aaaaaa">░░</span><span style="color:#aaaaaa;background:#0000aa">▄</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">░░░</span><span style="color:#aaaaaa;background:#0000aa">▀▀▀</span><span style="color:#5555ff;background:#aaaaaa">░░</span><span style="color:#aaaaaa;background:#0000aa">▄</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">▄▄▄▄█</span><span style="color:#5555ff;background:#aaaaaa">░░░░░</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">░░░</span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">░░░</span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">░░░</span><span style="color:#0000aa">█</span>
+<span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">▒▒▒</span><span style="color:#0000aa">█▄█</span><span style="color:#5555ff;background:#aaaaaa">▒▒▒</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">▒▒▒</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">▒▒▒</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">▒▒▒</span><span style="color:#0000aa">███</span><span style="color:#5555ff;background:#aaaaaa">▒▒▒</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">▒▒▒</span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">▒▒▒</span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">▒▒▒</span><span style="color:#0000aa">█</span>
+<span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">▓▓▓▓▓▓▓▓▓</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">▓▓▓</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">▓▓▓</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">▓▓▓▓▓▓▓▓▓</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">▓▓▓▓▓▓▓▓▓▓▓</span><span style="color:#0000aa">█</span>
+<span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">██</span><span style="color:#5555ff">████</span><span style="color:#5555ff;background:#aaaaaa">██</span><span style="color:#5555ff">█</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">██</span><span style="color:#5555ff">█</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff;background:#aaaaaa">██</span><span style="color:#5555ff">█</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff">██████</span><span style="color:#5555ff;background:#aaaaaa">███</span><span style="color:#0000aa">█</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">█</span><span style="color:#5555ff">█</span><span style="color:#5555ff;background:#aaaaaa">█</span><span style="color:#5555ff">███</span><span style="color:#5555ff;background:#0000aa">▀</span><span style="color:#5555ff">██</span><span style="color:#5555ff;background:#aaaaaa">██</span><span style="color:#5555ff">█</span><span style="color:#0000aa">█</span>
+<span style="color:#0000aa">▀▀▀▀▀▀▀▀▀▀▀</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">▀▀▀▀▀</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">▀▀▀▀▀</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">▀▀▀▀▀▀▀▀▀▀▀</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">▀▀▀▀▀▀</span><span style="color:#aaaaaa"> </span><span style="color:#0000aa">▀▀▀▀▀▀</span></pre>
+      <pre id="title-ansi-sub"><span style="color:#aaaaaa"> </span><span style="color:#ffffff">dP&quot;Yb</span><span style="color:#aaaaaa">   </span><span style="color:#ffffff">88</span><span style="color:#aaaaaa">   </span><span style="color:#ffffff">88</span><span style="color:#aaaaaa">     </span><span style="color:#ffffff">db</span><span style="color:#aaaaaa">     </span><span style="color:#ffffff">88b</span><span style="color:#aaaaaa"> </span><span style="color:#ffffff">88</span><span style="color:#aaaaaa">  </span><span style="color:#ffffff">888888</span><span style="color:#aaaaaa">  </span><span style="color:#ffffff">88</span><span style="color:#aaaaaa">   </span><span style="color:#ffffff">88</span><span style="color:#aaaaaa">  </span><span style="color:#ffffff">8b</span><span style="color:#aaaaaa">    </span><span style="color:#ffffff">d8</span><span style="color:#aaaaaa">          </span><span style="color:#ffffff">db</span><span style="color:#aaaaaa">     </span><span style="color:#ffffff">88&quot;&quot;Yb</span><span style="color:#aaaaaa">   </span><span style="color:#ffffff">dP&quot;Yb</span><span style="color:#aaaaaa">   </span><span style="color:#ffffff">888888</span><span style="color:#aaaaaa">  </span><span style="color:#ffffff">88</span><span style="color:#aaaaaa">  </span><span style="color:#ffffff">88</span><span style="color:#aaaaaa">  </span><span style="color:#ffffff">888888</span><span style="color:#aaaaaa">   </span><span style="color:#ffffff">dP&quot;&quot;b8</span><span style="color:#aaaaaa">     </span><span style="color:#ffffff">db</span><span style="color:#aaaaaa">     </span><span style="color:#ffffff">88&quot;&quot;Yb</span><span style="color:#aaaaaa">  </span><span style="color:#ffffff">Yb</span><span style="color:#aaaaaa">  </span><span style="color:#ffffff">dP</span><span style="color:#aaaaaa"> </span>
+<span style="color:#55ffff">dP</span><span style="color:#aaaaaa">   </span><span style="color:#55ffff">Yb</span><span style="color:#aaaaaa">  </span><span style="color:#55ffff">88</span><span style="color:#aaaaaa">   </span><span style="color:#55ffff">88</span><span style="color:#aaaaaa">    </span><span style="color:#55ffff">dPYb</span><span style="color:#aaaaaa">    </span><span style="color:#55ffff">88Yb88</span><span style="color:#aaaaaa">    </span><span style="color:#55ffff">88</span><span style="color:#aaaaaa">    </span><span style="color:#55ffff">88</span><span style="color:#aaaaaa">   </span><span style="color:#55ffff">88</span><span style="color:#aaaaaa">  </span><span style="color:#55ffff">88b</span><span style="color:#aaaaaa">  </span><span style="color:#55ffff">d88</span><span style="color:#aaaaaa">         </span><span style="color:#55ffff">dPYb</span><span style="color:#aaaaaa">    </span><span style="color:#55ffff">88__dP</span><span style="color:#aaaaaa">  </span><span style="color:#55ffff">dP</span><span style="color:#aaaaaa">   </span><span style="color:#55ffff">Yb</span><span style="color:#aaaaaa">    </span><span style="color:#55ffff">88</span><span style="color:#aaaaaa">    </span><span style="color:#55ffff">88</span><span style="color:#aaaaaa">  </span><span style="color:#55ffff">88</span><span style="color:#aaaaaa">  </span><span style="color:#55ffff">88__</span><span style="color:#aaaaaa">    </span><span style="color:#55ffff">dP</span><span style="color:#aaaaaa">   </span><span style="color:#55ffff">`&quot;</span><span style="color:#aaaaaa">    </span><span style="color:#55ffff">dPYb</span><span style="color:#aaaaaa">    </span><span style="color:#55ffff">88__dP</span><span style="color:#aaaaaa">   </span><span style="color:#55ffff">YbdP</span><span style="color:#aaaaaa">  </span>
+<span style="color:#00aaaa">Yb</span><span style="color:#aaaaaa"> </span><span style="color:#00aaaa">b</span><span style="color:#aaaaaa"> </span><span style="color:#00aaaa">dP</span><span style="color:#aaaaaa">  </span><span style="color:#00aaaa">Y8</span><span style="color:#aaaaaa">   </span><span style="color:#00aaaa">8P</span><span style="color:#aaaaaa">   </span><span style="color:#00aaaa">dP__Yb</span><span style="color:#aaaaaa">   </span><span style="color:#00aaaa">88</span><span style="color:#aaaaaa"> </span><span style="color:#00aaaa">Y88</span><span style="color:#aaaaaa">    </span><span style="color:#00aaaa">88</span><span style="color:#aaaaaa">    </span><span style="color:#00aaaa">Y8</span><span style="color:#aaaaaa">   </span><span style="color:#00aaaa">8P</span><span style="color:#aaaaaa">  </span><span style="color:#00aaaa">88YbdP88</span><span style="color:#aaaaaa">        </span><span style="color:#00aaaa">dP__Yb</span><span style="color:#aaaaaa">   </span><span style="color:#00aaaa">88&quot;&quot;&quot;</span><span style="color:#aaaaaa">   </span><span style="color:#00aaaa">Yb</span><span style="color:#aaaaaa">   </span><span style="color:#00aaaa">dP</span><span style="color:#aaaaaa">    </span><span style="color:#00aaaa">88</span><span style="color:#aaaaaa">    </span><span style="color:#00aaaa">888888</span><span style="color:#aaaaaa">  </span><span style="color:#00aaaa">88&quot;&quot;</span><span style="color:#aaaaaa">    </span><span style="color:#00aaaa">Yb</span><span style="color:#aaaaaa">        </span><span style="color:#00aaaa">dP__Yb</span><span style="color:#aaaaaa">   </span><span style="color:#00aaaa">88&quot;Yb</span><span style="color:#aaaaaa">     </span><span style="color:#00aaaa">8P</span><span style="color:#aaaaaa">   </span>
+<span style="color:#aaaaaa"> </span><span style="color:#555555">`&quot;YoYo</span><span style="color:#aaaaaa">  </span><span style="color:#555555">`YbodP&#x27;</span><span style="color:#aaaaaa">  </span><span style="color:#555555">dP&quot;&quot;&quot;&quot;Yb</span><span style="color:#aaaaaa">  </span><span style="color:#555555">88</span><span style="color:#aaaaaa">  </span><span style="color:#555555">Y8</span><span style="color:#aaaaaa">    </span><span style="color:#555555">88</span><span style="color:#aaaaaa">    </span><span style="color:#555555">`YbodP&#x27;</span><span style="color:#aaaaaa">  </span><span style="color:#555555">88</span><span style="color:#aaaaaa"> </span><span style="color:#555555">YY</span><span style="color:#aaaaaa"> </span><span style="color:#555555">88</span><span style="color:#aaaaaa">       </span><span style="color:#555555">dP&quot;&quot;&quot;&quot;Yb</span><span style="color:#aaaaaa">  </span><span style="color:#555555">88</span><span style="color:#aaaaaa">       </span><span style="color:#555555">YbodP</span><span style="color:#aaaaaa">     </span><span style="color:#555555">88</span><span style="color:#aaaaaa">    </span><span style="color:#555555">88</span><span style="color:#aaaaaa">  </span><span style="color:#555555">88</span><span style="color:#aaaaaa">  </span><span style="color:#555555">888888</span><span style="color:#aaaaaa">   </span><span style="color:#555555">YboodP</span><span style="color:#aaaaaa">  </span><span style="color:#555555">dP&quot;&quot;&quot;&quot;Yb</span><span style="color:#aaaaaa">  </span><span style="color:#555555">88</span><span style="color:#aaaaaa">  </span><span style="color:#555555">Yb</span><span style="color:#aaaaaa">   </span><span style="color:#555555">dP</span><span style="color:#aaaaaa">    </span></pre>
+    </div>
+    <button id="btn-enter-shop">[ ENTER ]</button>
   </div>
 
-  <!-- PLAYER-PACED MULTI-BEAT ACT CUTSCENE -->
-  <div id="cutscene-layer">
-    <div class="cs-bar top">
-      <div id="cs-kicker">ACT I // CUTSCENE</div>
-      <div id="cs-step-dots"></div>
-    </div>
-    <div id="cs-center">
-      <pre id="cs-ascii"></pre>
-      <div id="cs-title"></div>
-      <div id="cs-spec"></div>
-    </div>
-    <div class="cs-bar bot">
-      <button class="chip-btn" id="btn-cs-skip">SKIP ⏭</button>
-      <div class="cs-actions">
-        <button class="chip-btn gold" id="btn-cs-next">NEXT ▸ [SPACE]</button>
-      </div>
-    </div>
+  <!-- TINY UTILITY STRIP -->
+  <div id="util-bar">
+    <button class="chip-btn active" id="btn-cam-iso">ISO</button>
+    <button class="chip-btn" id="btn-cam-turn">ORBIT</button>
+    <button class="chip-btn active" id="btn-psx">PSX</button>
+    <button class="chip-btn active" id="btn-crt">CRT</button>
+    <button class="chip-btn" id="btn-mute">SFX</button>
   </div>
 
-  <!-- CENTERED PANEL-FREE PIXEL HUD ABOVE SHOP -->
-  <div id="hud-center-top">
-    <div class="eyebrow-row">
-      <span id="act-label">ACT I · NIGHT COUNTER</span>
-      <span class="badge-pill" id="rep-display">★ REP 0</span>
-      <span class="badge-pill hidden" id="seal-display">☽ SEALS 0</span>
-    </div>
-    <div id="coin-val">0 ◈</div>
-    <div id="rate-row">
-      <span id="rate-text">+0.0 ◈/s</span>
-      <span class="sep">|</span>
-      <span id="streak-badge">STREAK ×1.0</span>
-      <span class="sep">|</span>
-      <span id="nodes-stat">SHELF 0/220</span>
-    </div>
-    <div id="stock-strip">
-      <span class="stk-item stk-reag" id="stk-reag">♣ 6/14</span>
-      <span class="stk-item stk-elix" id="stk-elix">🧪 2/8</span>
-      <span class="stk-item stk-chrm hidden" id="stk-chrm">✦ 0/6</span>
-      <span class="stk-item stk-relc hidden" id="stk-relc">◆ 0/4</span>
-    </div>
-    <div id="meters-row">
-      <div class="meter-box">
-        <div class="meter-head"><span>CAULDRON TEMP</span><span id="temp-lbl">25%</span></div>
-        <div class="meter-track"><div class="meter-zone"></div><div class="meter-fill" id="temp-fill"></div></div>
+  <!-- 4D ENTITY UNIFIED MERCHANT MODAL (WARES + 220 BLUEPRINT + CHARTER) -->
+  <div class="overlay-bg" id="merchant-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>$ 4D ENTITY // SHOPKEEPER $</span>
+        <div class="chip-row">
+          <button class="chip-btn active" id="mtab-wares">WARES</button>
+          <button class="chip-btn" id="mtab-tree">BLUEPRINT (0/220)</button>
+          <button class="chip-btn" id="mtab-charter">CHARTER</button>
+          <button class="chip-btn gold" id="btn-close-merchant">CLOSE [X]</button>
+        </div>
       </div>
-      <div class="meter-box">
-        <div class="meter-head"><span>RUSH HOUR</span><span id="rush-lbl">0%</span></div>
-        <div class="meter-track"><div class="meter-fill" id="rush-fill"></div></div>
-      </div>
-    </div>
-  </div>
 
-  <!-- LEFT-BOTTOM QUANTUM FUNCTION CUSTOMER QUEUE -->
-  <div id="queue-rail">
-    <div class="queue-title" id="queue-head">FUNCTION QUEUE (0/2)</div>
-    <div id="queue-cards"></div>
-  </div>
-
-  <!-- RIGHT-ALIGNED CONTROLS & SHOP DOCK -->
-  <div id="right-rail">
-    <div id="top-controls-wrap">
-      <div class="chip-row">
-        <button class="chip-btn active" id="btn-cam-iso">ISO</button>
-        <button class="chip-btn" id="btn-cam-turn">ORBIT</button>
-        <button class="chip-btn active" id="btn-psx">PSX: ON</button>
-        <button class="chip-btn active" id="btn-crt">CRT: ON</button>
-        <button class="chip-btn" id="btn-mute">SFX: ON</button>
-      </div>
-      <div class="chip-row">
-        <button class="chip-btn active" id="btn-expr-smug">&gt;_&lt;</button>
-        <button class="chip-btn" id="btn-expr-happy">^w^</button>
-        <button class="chip-btn" id="btn-expr-cast">✦_✦</button>
-        <button class="chip-btn" id="btn-expr-coin">$_$</button>
-      </div>
-      <div class="chip-row">
-        <button class="chip-btn gold" id="btn-open-tree">▦ BLUEPRINT (0/220)</button>
-        <button class="chip-btn gold hidden" id="btn-open-asc">☽ CHARTER</button>
-      </div>
-    </div>
-
-    <div id="right-bottom-stack">
-      <div id="dock-wrap">
-        <div id="dock-head">
-          <span>SHELF &amp; SHOP UPGRADES</span>
+      <div class="tab-pane active" id="pane-wares">
+        <div class="modal-toolbar">
+          <span style="font-size:10px;color:var(--gold)" id="wares-coin-lbl">0 CR AVAILABLE</span>
           <div class="chip-row">
-            <button class="chip-btn active" id="btn-buy-1" style="padding:2px 6px;font-size:9px">×1</button>
-            <button class="chip-btn" id="btn-buy-5" style="padding:2px 6px;font-size:9px">×5</button>
-            <button class="chip-btn" id="btn-buy-max" style="padding:2px 6px;font-size:9px">MAX</button>
+            <button class="chip-btn active" id="btn-buy-1">x1</button>
+            <button class="chip-btn" id="btn-buy-5">x5</button>
+            <button class="chip-btn" id="btn-buy-max">MAX</button>
           </div>
         </div>
-        <div id="upgrades-dock"></div>
+        <div class="wares-scroll" id="wares-grid"></div>
       </div>
 
-      <div id="recipe-bar">
-        <button class="rec-btn active" id="btn-rec-elixir">🧪 ELIXIR (2♣)</button>
-        <button class="rec-btn" id="btn-rec-charm" disabled>✦ CHARM (5♣)</button>
-        <button class="rec-btn" id="btn-rec-relic" disabled>◆ RELIC (12♣)</button>
-      </div>
-
-      <div id="action-pad">
-        <button class="big-act green" id="btn-harvest">HARVEST ♣</button>
-        <button class="big-act" id="btn-brew">BREW 🧪</button>
-        <button class="big-act mint" id="btn-serve">SERVE [SPACE]</button>
-        <button class="big-act gold" id="btn-rush" disabled>RUSH (0%)</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 220-NODE SHOP BLUEPRINT MODAL -->
-  <div class="overlay-bg" id="tree-overlay">
-    <div class="modal-card">
-      <div class="modal-head">
-        <span>br3w BLUEPRINT // 220 DIEGETIC SHELF &amp; SHOP UPGRADES</span>
-        <div class="chip-row">
-          <button class="chip-btn gold" id="btn-tree-buy-next">⚡ BUY NEXT</button>
-          <button class="chip-btn" id="btn-zoom-in">+</button>
-          <button class="chip-btn" id="btn-zoom-out">−</button>
-          <button class="chip-btn" id="btn-zoom-fit">FIT</button>
-          <button class="chip-btn" id="btn-close-tree">CLOSE ✕</button>
+      <div class="tab-pane" id="pane-tree">
+        <div class="modal-toolbar">
+          <div class="chip-row" id="branch-pills"></div>
+          <div class="chip-row">
+            <button class="chip-btn gold" id="btn-tree-buy-next">BUY NEXT</button>
+            <button class="chip-btn" id="btn-zoom-in">+</button>
+            <button class="chip-btn" id="btn-zoom-out">-</button>
+            <button class="chip-btn" id="btn-zoom-fit">FIT</button>
+          </div>
+        </div>
+        <div id="tree-viewport">
+          <div id="tree-world">
+            <svg id="tree-svg" viewBox="0 0 4000 4000" width="4000" height="4000"></svg>
+            <div id="tree-nodes"></div>
+          </div>
+        </div>
+        <div id="tree-inspector">
+          <div id="insp-text">SELECT A NODE</div>
+          <button class="chip-btn gold" id="btn-insp-buy">BUY</button>
         </div>
       </div>
-      <div class="modal-toolbar" id="branch-pills"></div>
-      <div id="tree-viewport">
-        <div id="tree-world">
-          <svg id="tree-svg" viewBox="0 0 4000 4000" width="4000" height="4000"></svg>
-          <div id="tree-nodes"></div>
+
+      <div class="tab-pane" id="pane-charter">
+        <div class="modal-toolbar">
+          <div class="chip-row">
+            <button class="chip-btn active" id="tab-asc-reset">RESET &amp; SEALS</button>
+            <button class="chip-btn" id="tab-asc-perks">60 PERKS</button>
+            <button class="chip-btn" id="tab-asc-relics">10 RELICS</button>
+          </div>
         </div>
-      </div>
-      <div id="tree-inspector">
-        <div id="insp-text">SELECT A NODE TO INSPECT</div>
-        <button class="chip-btn gold" id="btn-insp-buy">BUY</button>
+        <div class="modal-body-scroll" id="asc-body"></div>
       </div>
     </div>
   </div>
 
-  <!-- MIDNIGHT CHARTER (ASCENSION) MODAL -->
-  <div class="overlay-bg" id="asc-overlay">
-    <div class="modal-card">
-      <div class="modal-head">
-        <span>MIDNIGHT CHARTER // 60 PERKS · 10 MASTER RELICS</span>
-        <button class="chip-btn" id="btn-close-asc">CLOSE ✕</button>
-      </div>
-      <div class="modal-toolbar" id="asc-tabs">
-        <button class="chip-btn active" id="tab-asc-reset">RESET &amp; SEALS</button>
-        <button class="chip-btn" id="tab-asc-perks">60 CHARTER PERKS</button>
-        <button class="chip-btn" id="tab-asc-relics">10 MASTER RELICS</button>
-      </div>
-      <div class="modal-body-scroll" id="asc-body"></div>
-    </div>
-  </div>
-
-<script src="../b3ll/vendor/three.min.js"></script>
-<script>if (typeof window.THREE === "undefined") { document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>'); }</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
   'use strict';
 
   // =========================================================================
-  // 1. ACTS, MULTI-BEAT CUTSCENES, QUANTUM CUSTOMERS & 220 BLUEPRINT NODES
+  // 1. ACTS, QUANTUM FUNCTIONS, 220 BLUEPRINT NODES, PERKS & RELICS (ZERO EMOJIS)
   // =========================================================================
   const ACTS = [
-    {
-      name: 'ACT I · NIGHT COUNTER', repReq: 0,
-      beats: [
-        { camAngle: Math.PI * 0.14, camZoom: 1.95, lookAt: [2.55, 0.72, 0.95], highlight: [2.55, 0.68, 0.95], requireAction: 'harvest', ascii: "  [ ♣ PLANTER ]", title: "CLICK PLANTER TO HARVEST", spec: "CLICK THE HIGHLIGHTED SHROOM BOX (OR PRESS [1])" },
-        { camAngle: Math.PI * 0.42, camZoom: 1.95, lookAt: [-2.35, 0.85, 1.35], highlight: [-2.35, 0.82, 1.35], requireAction: 'brew', ascii: "  [ ♨ CAULDRON ]", title: "CLICK CAULDRON TO BREW", spec: "CLICK THE HIGHLIGHTED CAULDRON (OR PRESS [2]) · GOLD BAND = 2× HQ" },
-        { camAngle: Math.PI * 0.25, camZoom: 1.75, lookAt: [0.0, 0.95, 1.45], highlight: [0.0, 0.85, 1.65], requireAction: 'serve', ascii: "  [ ◈ COUNTER ]", title: "CLICK FUNCTION TO SERVE", spec: "CLICK THE HIGHLIGHTED ASCII FUNCTION OR COUNTER (OR PRESS [SPACE])" },
-        { camAngle: Math.PI * 0.20, camZoom: 1.45, lookAt: [-2.25, 1.25, -2.65], highlight: [-2.25, 1.15, -2.75], requireAction: null, ascii: "  [ ▦ SHELVES ]", title: "UPGRADES FILL YOUR SHOP", spec: "SPEND ◈ ON BLUEPRINTS TO STOCK SHELVES & SCALE THE SHOP" }
-      ]
-    },
-    {
-      name: 'ACT II · CHARM RACK', repReq: 15,
-      beats: [
-        { camAngle: -Math.PI * 0.08, camZoom: 1.75, lookAt: [2.25, 1.15, -2.65], highlight: [2.25, 1.10, -2.75], requireAction: null, ascii: "  [ ✦ CHARM RACK ]", title: "ACT II · CHARM RACK", spec: "✦ CHARM RECIPE UNLOCKED (5♣) · +1 QUEUE SLOT · ×1.5 VALUE" }
-      ]
-    },
-    {
-      name: 'ACT III · VOID SHELF', repReq: 60,
-      beats: [
-        { camAngle: Math.PI * 0.62, camZoom: 1.75, lookAt: [-3.2, 1.15, -0.75], highlight: [-3.35, 1.10, -0.75], requireAction: null, ascii: "  [ ◆ VOID SHELF ]", title: "ACT III · VOID SHELF", spec: "◆ RELIC RECIPE UNLOCKED (12♣) · VIP EIGENSTATES · ×2.2 VALUE" }
-      ]
-    },
-    {
-      name: 'ACT IV · MIDNIGHT HOURS', repReq: 200,
-      beats: [
-        { camAngle: Math.PI * 0.25, camZoom: 1.35, lookAt: [0, 2.2, -2.8], highlight: [0, 2.75, -3.0], requireAction: null, ascii: "  [ ☽ CHARTER ]", title: "ACT IV · MIDNIGHT HOURS", spec: "☽ MIDNIGHT CHARTER UNLOCKED · +1 QUEUE SLOT · ×3.5 VALUE" }
-      ]
-    },
-    {
-      name: 'ACT V · WIREFRAME MALL', repReq: 800,
-      beats: [
-        { camAngle: Math.PI * 0.25, camZoom: 1.0, lookAt: [0, 1.5, 0.15], highlight: null, requireAction: null, ascii: "  [ ❖ OVERCLOCK ]", title: "ACT V · WIREFRAME MALL", spec: "2× RUSH DURATION · ×5.5 GLOBAL SHOP VALUE" }
-      ]
-    }
+    { name: 'ACT I',   sub: 'QUIET COUNTER',   repReq: 0,    toast: '' },
+    { name: 'ACT II',  sub: 'CHARM RACK',      repReq: 60,   toast: 'ACT II // CHARM UNLOCKED (+1 SLOT, x1.35)' },
+    { name: 'ACT III', sub: 'VOID SHELF',      repReq: 240,  toast: 'ACT III // RELIC & VIP EIGENSTATES (x1.85)' },
+    { name: 'ACT IV',  sub: 'MIDNIGHT HOURS',  repReq: 750,  toast: 'ACT IV // CHARTER UNLOCKED (x2.6)' },
+    { name: 'ACT V',   sub: 'ASTRAL ARCADE',   repReq: 2400, toast: 'ACT V // EXTENDED RNG SURGE & x4.0 VALUE' }
   ];
 
-  // Abstract Quantum Physics & Math Function ASCII Customers
   const QUANTUM_FUNCS = [
-    { glyph: 'Ψ(x)',   tag: 'WAVEFUNC',  color: '#5eead4', shape: 'torus' },
-    { glyph: '∫dx',    tag: 'INTEGRAL',  color: '#ff5c82', shape: 'octa'  },
-    { glyph: '∇×E',    tag: 'CURL OP',   color: '#c084fc', shape: 'knot'  },
-    { glyph: 'λx.x',   tag: 'LAMBDA',    color: '#38bdf8', shape: 'icosa' },
-    { glyph: '⟨φ|ψ⟩',  tag: 'BRA-KET',   color: '#f472b6', shape: 'torus' },
-    { glyph: 'ħω',     tag: 'QUANTA',    color: '#4ade80', shape: 'octa'  },
-    { glyph: '∂/∂t',   tag: 'PARTIAL',   color: '#fb923c', shape: 'knot'  },
-    { glyph: 'e^iπ',   tag: 'EULER ID',  color: '#a78bfa', shape: 'icosa' },
-    { glyph: '∑∞',     tag: 'SERIES',    color: '#2dd4bf', shape: 'octa'  },
-    { glyph: '∮B·dl',  tag: 'FLUX LOOP', color: '#ff1f4b', shape: 'torus' }
+    { glyph: 'Ψ(x)',  tag: 'WAVEFUNC',  color: '#7dd3c8', shape: 'torus' },
+    { glyph: '∫dx',   tag: 'INTEGRAL',  color: '#e07a9a', shape: 'octa'  },
+    { glyph: '∇xE',   tag: 'CURL OP',   color: '#c4b5fd', shape: 'knot'  },
+    { glyph: 'λx.x',  tag: 'LAMBDA',    color: '#7dd3fc', shape: 'icosa' },
+    { glyph: '<φ|ψ>', tag: 'BRA-KET',   color: '#f0abfc', shape: 'torus' },
+    { glyph: 'hw',    tag: 'QUANTA',    color: '#86efac', shape: 'octa'  },
+    { glyph: 'd/dt',  tag: 'PARTIAL',   color: '#fdba74', shape: 'knot'  },
+    { glyph: 'e^iπ',  tag: 'EULER ID',  color: '#a5b4fc', shape: 'icosa' },
+    { glyph: 'Σinf',  tag: 'SERIES',    color: '#5eead4', shape: 'octa'  },
+    { glyph: '∮B.dl', tag: 'FLUX LOOP', color: '#fda4af', shape: 'torus' }
   ];
   const VIP_FUNCS = [
-    { glyph: '⟨0|Ψ|1⟩', tag: 'EIGEN-VIP', color: '#facc15', shape: 'knot'  },
+    { glyph: '<0|Ψ|1>', tag: 'EIGEN-VIP', color: '#facc15', shape: 'knot'  },
     { glyph: 'ζ(s)=0',  tag: 'ZETA-VIP',  color: '#facc15', shape: 'icosa' },
-    { glyph: '∇²Ψ=0',   tag: 'LAPLACE-★', color: '#facc15', shape: 'torus' }
+    { glyph: '∇2Ψ=0',   tag: 'LAPLACE',   color: '#facc15', shape: 'torus' }
+  ];
+
+  const ETHER_TOKENS = [
+    '0x7F', '3.14159', '∫e^-x2', 'λx.xx', 'Ψ(t)', '1/137', '∇xB',
+    'e^iπ+1', 'ζ(s)', 'hw', 'Σinf', '0.618', '42', '2^16', 'dL/dq',
+    '<0|1>', '0xCAFE', 'det(A)', 'sqrt(-1)', '∮dl', '7.283', 'σ_z'
   ];
 
   const BRANCHES = [
-    { key: 'planter',   label: 'PLANTER',   icon: '♣', color: '#4ade80', angle: -Math.PI * 0.90, eff: 'reagRate'  },
-    { key: 'cauldron',  label: 'CAULDRON',  icon: '♨', color: '#ff5c82', angle: -Math.PI * 0.70, eff: 'brewPow'   },
-    { key: 'shelves',   label: 'SHELVES',   icon: '▦', color: '#facc15', angle: -Math.PI * 0.50, eff: 'capBoost'  },
-    { key: 'counter',   label: 'COUNTER',   icon: '◈', color: '#fb923c', angle: -Math.PI * 0.30, eff: 'saleMult'  },
-    { key: 'elixirs',   label: 'ELIXIRS',   icon: '🧪', color: '#ff1f4b', angle: -Math.PI * 0.10, eff: 'elixVal'   },
-    { key: 'charms',    label: 'CHARMS',    icon: '✦', color: '#5eead4', angle:  Math.PI * 0.10, eff: 'chrmVal'   },
-    { key: 'relics',    label: 'RELICS',    icon: '◆', color: '#c084fc', angle:  Math.PI * 0.30, eff: 'relcVal'   },
-    { key: 'familiars', label: 'FAMILIARS', icon: 'ฅ', color: '#f472b6', angle:  Math.PI * 0.50, eff: 'autoWork'  },
-    { key: 'signage',   label: 'SIGNAGE',   icon: '⚡', color: '#38bdf8', angle:  Math.PI * 0.70, eff: 'custFlow'  },
-    { key: 'wireframe', label: 'WIREFRAME', icon: '❖', color: '#e879f9', angle:  Math.PI * 0.90, eff: 'globalMul' }
+    { key: 'planter',   label: 'PLANTER',   icon: 'PL', color: '#86efac', angle: -Math.PI * 0.90, eff: 'reagRate'  },
+    { key: 'cauldron',  label: 'CAULDRON',  icon: 'CL', color: '#e07a9a', angle: -Math.PI * 0.70, eff: 'brewPow'   },
+    { key: 'shelves',   label: 'SHELVES',   icon: 'SH', color: '#f2c97d', angle: -Math.PI * 0.50, eff: 'capBoost'  },
+    { key: 'counter',   label: 'COUNTER',   icon: 'CT', color: '#fdba74', angle: -Math.PI * 0.30, eff: 'saleMult'  },
+    { key: 'elixirs',   label: 'ELIXIRS',   icon: 'EL', color: '#fda4af', angle: -Math.PI * 0.10, eff: 'elixVal'   },
+    { key: 'charms',    label: 'CHARMS',    icon: 'CH', color: '#7dd3c8', angle:  Math.PI * 0.10, eff: 'chrmVal'   },
+    { key: 'relics',    label: 'RELICS',    icon: 'RL', color: '#c4b5fd', angle:  Math.PI * 0.30, eff: 'relcVal'   },
+    { key: 'familiars', label: 'FAMILIARS', icon: 'FM', color: '#f0abfc', angle:  Math.PI * 0.50, eff: 'autoWork'  },
+    { key: 'signage',   label: 'SIGNAGE',   icon: 'SG', color: '#7dd3fc', angle:  Math.PI * 0.70, eff: 'custFlow'  },
+    { key: 'wireframe', label: 'AETHER',    icon: 'AE', color: '#a5b4fc', angle:  Math.PI * 0.90, eff: 'globalMul' }
   ];
 
   const TIER_NAMES = [
-    'WIRE TRAY','LO-FI LED','CHALK SIGIL','COPPER COIL','NEON TUBE','VOXEL RACK',
-    'RED PRISM','PIXEL BELL','DITHER LENS','SCANLINE AMP','CRT BEACON','GOURAUD ORB',
-    'AFFINE ARCH','POLYGON VASE','VERTEX RAIL','SHADER CORE','LOW-POLY BELL','WIREFRAME WING',
-    'CHROMA RACK','CLOCKWORK MILL','PSX MONOLITH','APEX MATRIX'
+    'OAK TRAY','TALLOW LAMP','CHALK SIGIL','COPPER COIL','AMBER GLASS','CEDAR RACK',
+    'PRISM JAR','BRASS BELL','QUARTZ LENS','SILVER STILL','DUSK LANTERN','ALEMBIC ORB',
+    'MOON ARCH','COBALT VASE','AETHER RAIL','PHASE CORE','CHIME BELL','TWILIGHT WING',
+    'OPAL RACK','CLOCKWORK MILL','VOID MONOLITH','ASTRAL MATRIX'
   ];
 
   const NODES = [];
@@ -648,18 +376,17 @@
     for (let t = 0; t < 22; t++) {
       const id = `${b.key}_${t}`;
       const r = 190 + t * 78;
-      const sway = Math.sin(t * 0.62) * 0.085;
-      const ang = b.angle + sway;
-      const x = Math.round(CX + Math.cos(ang) * r);
-      const y = Math.round(CY + Math.sin(ang) * r);
-      const baseCost = Math.round((12 + bIdx * 6) * Math.pow(1.48, t));
-      const req = t === 0 ? [] : [`${b.key}_${t - 1}`];
+      const ang = b.angle + Math.sin(t * 0.62) * 0.085;
       const n = {
-        id, bIdx, bKey: b.key, tier: t, x, y,
+        id, bIdx, bKey: b.key, tier: t,
+        x: Math.round(CX + Math.cos(ang) * r),
+        y: Math.round(CY + Math.sin(ang) * r),
         name: `${b.label} ${TIER_NAMES[t]}`,
         icon: b.icon, color: b.color, eff: b.eff,
-        val: +(Math.pow(1.22, t) * (t % 5 === 4 ? 2.0 : 1.0)).toFixed(2),
-        baseCost, mult: 1.38, maxLvl: 5, req
+        val: +(Math.pow(1.18, t) * (t % 5 === 4 ? 1.8 : 1.0)).toFixed(2),
+        baseCost: Math.round((25 + bIdx * 18) * Math.pow(1.62, t)),
+        mult: 1.48, maxLvl: 5,
+        req: t === 0 ? [] : [`${b.key}_${t - 1}`]
       };
       NODES.push(n);
       NODE_MAP[id] = n;
@@ -668,7 +395,7 @@
 
   const PERKS = Array.from({ length: 60 }, (_, i) => {
     const kinds = ['saleMult', 'brewSpeed', 'reagYield', 'rushPow', 'discount', 'vipRate'];
-    const labels = ['SALE VALUE', 'BREW SPEED', 'HARVEST YIELD', 'RUSH MULT', 'SHOP DISCOUNT', 'VIP CHANCE'];
+    const labels = ['SALE VALUE', 'BREW SPEED', 'HARVEST YIELD', 'RNG MULT', 'MERCHANT DISCOUNT', 'VIP CHANCE'];
     const k = i % kinds.length;
     const tier = Math.floor(i / kinds.length) + 1;
     return {
@@ -682,32 +409,39 @@
     { id: 'r_twin',  name: 'TWIN COUNTER',   eff: '+1 MAX FUNCTION SLOT',    cost: 1 },
     { id: 'r_hot',   name: 'PERMA-SIMMER',   eff: 'CAULDRON TEMP FLOOR 65%', cost: 2 },
     { id: 'r_hq',    name: 'PRISM BOTTLE',   eff: '+35% HQ CRAFT CHANCE',    cost: 3 },
-    { id: 'r_cat',   name: 'FAST VOID CAT',  eff: 'AUTO-SERVE 2× FASTER',    cost: 4 },
-    { id: 'r_vip',   name: 'GOLD SIGNAGE',   eff: 'VIP EIGENSTATES PAY 4×',  cost: 5 },
-    { id: 'r_rush',  name: 'OVERCLOCK CRT',  eff: 'RUSH HOUR 5× POWER',      cost: 6 },
-    { id: 'r_shelf', name: 'POCKET SPACE',   eff: '2× ALL SHELF CAPACITIES', cost: 8 },
-    { id: 'r_combo', name: 'DUAL ORDER',     eff: 'STREAK CAP ×10.0',        cost: 10 },
-    { id: 'r_disc',  name: 'WHOLESALE WIRE', eff: '40% OFF ALL BLUEPRINTS',  cost: 12 },
-    { id: 'r_apex',  name: 'PSX CROWN',      eff: '5× GLOBAL SHOP VALUE',    cost: 16 }
+    { id: 'r_cat',   name: 'FAST VOID CAT',  eff: 'AUTO-SERVE 2x FASTER',    cost: 4 },
+    { id: 'r_vip',   name: 'GOLD SIGNAGE',   eff: 'VIP EIGENSTATES PAY 4x',  cost: 5 },
+    { id: 'r_rush',  name: 'OVERCLOCK RNG',  eff: 'RNG SURGE 3.5x POWER',    cost: 6 },
+    { id: 'r_shelf', name: 'POCKET SPACE',   eff: '2x ALL SHELF CAPACITIES', cost: 8 },
+    { id: 'r_combo', name: 'DUAL ORDER',     eff: 'STREAK CAP x4.0',         cost: 10 },
+    { id: 'r_disc',  name: 'VOID BARGAIN',   eff: '40% OFF ALL BLUEPRINTS',  cost: 12 },
+    { id: 'r_apex',  name: '4D CROWN',       eff: '4x GLOBAL SHOP VALUE',    cost: 16 }
   ];
 
   // =========================================================================
   // 2. GAME STATE
   // =========================================================================
-  const SAVE_KEY = 'br3w_psx_v1';
+  const SAVE_KEY = 'br3w_v1_5';
   const state = {
     started: false,
+    tutStep: 0, // 0=harvest, 1=brew, 2=serve, 3=done
     coin: 0, runCoin: 0, rep: 0, seals: 0, act: 0,
-    reagents: 6,
-    stock: { elixir: 2, charm: 0, relic: 0 },
+    reagents: 4,
+    stock: { elixir: 1, charm: 0, relic: 0 },
     hqStock: { elixir: 0, charm: 0, relic: 0 },
     activeRecipe: 'elixir',
-    temp: 25, rushCharge: 0, rushLeft: 0, streak: 0,
+    temp: 22, rushCharge: 0, rushLeft: 0, rngPulseCd: 0, streak: 0,
     buyMode: 1, psxSnap: true, crtOn: true, camMode: 'iso', expr: 'smug', muted: false,
     lvls: {}, perks: {}, relics: {},
-    seenCutscenes: {},
-    customers: [], nextCustId: 1, custSpawnTimer: 1.5,
-    autoBrewAcc: 0, autoServeAcc: 0, coinPerSecSmooth: 0, recentSales: []
+    customers: [], nextCustId: 1, custSpawnTimer: 3.0,
+    autoBrewAcc: 0, autoServeAcc: 0, coinPerSecSmooth: 0, recentSales: [],
+    // 4D Merchant enters like a normal customer (state: 'away' | 'waiting' | 'exploded')
+    merchantPhase: 'away',
+    merchantTimer: 125.0,
+    merchantZ: 3.8,
+    merchantX: 1.45,
+    merchantExplodeBlend: 0.0,
+    merchantFirstTriggered: false
   };
 
   let hasSavedGame = false;
@@ -717,23 +451,22 @@
       const s = JSON.parse(raw);
       hasSavedGame = true;
       Object.assign(state, {
+        tutStep: typeof s.tutStep === 'number' ? s.tutStep : 3,
         coin: s.coin || 0, runCoin: s.runCoin || 0, rep: s.rep || 0,
         seals: s.seals || 0, act: s.act || 0,
-        reagents: typeof s.reagents === 'number' ? s.reagents : 6,
-        stock: s.stock || { elixir: 2, charm: 0, relic: 0 },
+        reagents: typeof s.reagents === 'number' ? s.reagents : 4,
+        stock: s.stock || { elixir: 1, charm: 0, relic: 0 },
         hqStock: s.hqStock || { elixir: 0, charm: 0, relic: 0 },
         activeRecipe: s.activeRecipe || 'elixir',
         lvls: s.lvls || {}, perks: s.perks || {}, relics: s.relics || {},
-        seenCutscenes: s.seenCutscenes || {}
+        merchantFirstTriggered: !!s.merchantFirstTriggered
       });
     }
   } catch (e) {}
-  if (hasSavedGame) {
-    document.getElementById('btn-enter-shop').textContent = '[ CONTINUE SHIFT // PRESS ENTER ]';
-  }
+  if (hasSavedGame) document.getElementById('btn-enter-shop').textContent = '[ CONTINUE ]';
 
   // =========================================================================
-  // 3. SHOP FORMULAS
+  // 3. SHOP FORMULAS (LARGER COLLECT + SLOW, GRADUAL LONG-ARC PROGRESSION)
   // =========================================================================
   function sumBranch(bKey) {
     let total = 0;
@@ -743,15 +476,9 @@
     }
     return total;
   }
-  function countOwnedNodes() {
-    let c = 0; for (const k in state.lvls) if (state.lvls[k] > 0) c++; return c;
-  }
-  function totalUpgradeLevels() {
-    let c = 0; for (const k in state.lvls) c += (state.lvls[k] || 0); return c;
-  }
-  function sumPerk(kind) {
-    let s = 0; PERKS.forEach(p => { if (state.perks[p.id] && p.kind === kind) s += p.amt; }); return s;
-  }
+  function countOwnedNodes() { let c = 0; for (const k in state.lvls) if (state.lvls[k] > 0) c++; return c; }
+  function totalUpgradeLevels() { let c = 0; for (const k in state.lvls) c += (state.lvls[k] || 0); return c; }
+  function sumPerk(kind) { let s = 0; PERKS.forEach(p => { if (state.perks[p.id] && p.kind === kind) s += p.amt; }); return s; }
   function hasRelic(id) { return !!state.relics[id]; }
   function getDiscount() {
     return Math.max(0.15, (1 - Math.min(0.45, sumPerk('discount'))) * (hasRelic('r_disc') ? 0.6 : 1.0));
@@ -761,22 +488,24 @@
   }
   function isUnlocked(n) { return n.req.length === 0 || n.req.every(r => (state.lvls[r] || 0) > 0); }
   function getCaps() {
-    const shelfBonus = Math.floor(sumBranch('shelves') * 1.4);
+    const shelfBonus = Math.floor(sumBranch('shelves') * 1.25);
     const mult = hasRelic('r_shelf') ? 2 : 1;
     return {
-      reagents: (14 + shelfBonus * 2) * mult,
-      elixir: (8 + shelfBonus) * mult,
-      charm: (6 + Math.floor(shelfBonus * 0.8)) * mult,
-      relic: (4 + Math.floor(shelfBonus * 0.6)) * mult
+      reagents: (18 + shelfBonus * 3) * mult,
+      elixir: (6 + shelfBonus) * mult,
+      charm: (5 + Math.floor(shelfBonus * 0.75)) * mult,
+      relic: (4 + Math.floor(shelfBonus * 0.55)) * mult
     };
   }
   function getMaxQueue() {
-    let slots = 2 + (state.act >= 1 ? 1 : 0) + (state.act >= 3 ? 1 : 0) + (hasRelic('r_twin') ? 1 : 0);
-    return Math.min(5, slots);
+    return Math.min(5, 2 + (state.act >= 1 ? 1 : 0) + (state.act >= 3 ? 1 : 0) + (hasRelic('r_twin') ? 1 : 0));
   }
-  function getHarvestYield() { return Math.max(1, Math.round((2 + sumBranch('planter') * 0.45) * (1 + sumPerk('reagYield')))); }
+  // Larger, meatier collect!
+  function getHarvestYield() {
+    return Math.max(3, Math.round((3 + sumBranch('planter') * 0.75) * (1 + sumPerk('reagYield'))));
+  }
   function getPassiveReagRate() {
-    return (0.4 + sumBranch('planter') * 0.35 + sumBranch('familiars') * 0.25) * (1 + sumPerk('reagYield')) * (state.rushLeft > 0 ? 2 : 1);
+    return (0.08 + sumBranch('planter') * 0.16 + sumBranch('familiars') * 0.14) * (1 + sumPerk('reagYield')) * (state.rushLeft > 0 ? 1.6 : 1);
   }
   function getRecipeCost(rec) { return rec === 'elixir' ? 2 : (rec === 'charm' ? 5 : 12); }
   function isRecipeUnlocked(rec) {
@@ -787,21 +516,21 @@
   }
   function inSweetSpot() { return state.temp >= 65 && state.temp <= 90; }
   function getHQChance() {
-    return Math.min(0.95, 0.08 + Math.min(0.45, sumBranch('cauldron') * 0.015) + (inSweetSpot() ? 0.35 : 0) + (hasRelic('r_hq') ? 0.35 : 0));
+    return Math.min(0.92, 0.05 + Math.min(0.42, sumBranch('cauldron') * 0.012) + (inSweetSpot() ? 0.30 : 0) + (hasRelic('r_hq') ? 0.35 : 0));
   }
-  function getStreakMult() { return Math.min(hasRelic('r_combo') ? 10.0 : 5.0, 1 + state.streak * 0.15); }
+  function getStreakMult() { return Math.min(hasRelic('r_combo') ? 4.0 : 2.5, 1 + state.streak * 0.06); }
   function getGlobalShopMult() {
-    const actMult = [1, 1.5, 2.2, 3.5, 5.5][state.act] || 1;
-    const rushMult = state.rushLeft > 0 ? (hasRelic('r_rush') ? 5.0 : 3.0) + sumPerk('rushPow') : 1.0;
-    return actMult * (1 + sumBranch('wireframe') * 0.32) * (1 + sumBranch('counter') * 0.18) * (1 + state.seals * 0.25) * (1 + sumPerk('saleMult')) * rushMult * (hasRelic('r_apex') ? 5.0 : 1.0);
+    const actMult = [1.0, 1.35, 1.85, 2.6, 4.0][state.act] || 1;
+    const rushMult = state.rushLeft > 0 ? (hasRelic('r_rush') ? 3.5 : 2.2) + sumPerk('rushPow') : 1.0;
+    return actMult * (1 + sumBranch('wireframe') * 0.22) * (1 + sumBranch('counter') * 0.12) * (1 + state.seals * 0.20) * (1 + sumPerk('saleMult')) * rushMult * (hasRelic('r_apex') ? 4.0 : 1.0);
   }
   function getItemValue(rec, isHQ = false) {
-    const base = rec === 'elixir' ? (8 + sumBranch('elixirs') * 3.5)
-               : rec === 'charm'  ? (28 + sumBranch('charms') * 9.5)
-               :                    (95 + sumBranch('relics') * 28.0);
-    return Math.round(base * getGlobalShopMult() * (isHQ ? 2.0 : 1.0));
+    const base = rec === 'elixir' ? (4 + sumBranch('elixirs') * 1.8)
+               : rec === 'charm'  ? (22 + sumBranch('charms') * 6.5)
+               :                    (110 + sumBranch('relics') * 24.0);
+    return Math.round(base * getGlobalShopMult() * (isHQ ? 1.75 : 1.0));
   }
-  function pendingSeals() { return state.runCoin < 1500 ? 0 : Math.floor(Math.pow(state.runCoin / 1500, 0.52)); }
+  function pendingSeals() { return state.runCoin < 15000 ? 0 : Math.floor(Math.pow(state.runCoin / 15000, 0.48)); }
   function fmt(n) {
     if (n < 1000) return Math.floor(n).toString();
     const u = ['K','M','B','T','Qa','Qi']; let i = -1;
@@ -810,7 +539,7 @@
   }
 
   // =========================================================================
-  // 4. LO-FI PSX SYNTH AUDIO
+  // 4. SOFT WARM SYNTH AUDIO
   // =========================================================================
   let actx = null;
   function ensureAudio() {
@@ -819,7 +548,7 @@
     if (actx && actx.state === 'suspended') actx.resume();
     return actx;
   }
-  function sfx(freq, dur = 0.12, type = 'square', vol = 0.035, slide = 1.0) {
+  function sfx(freq, dur = 0.12, type = 'triangle', vol = 0.028, slide = 1.0) {
     const c = ensureAudio(); if (!c) return;
     const osc = c.createOscillator(); const g = c.createGain();
     osc.type = type; osc.frequency.setValueAtTime(freq, c.currentTime);
@@ -827,71 +556,136 @@
     g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(0.0008, c.currentTime + dur);
     osc.connect(g); g.connect(c.destination); osc.start(); osc.stop(c.currentTime + dur);
   }
-  function sfxCoin() { sfx(880, 0.08, 'square', 0.03, 1.25); setTimeout(() => sfx(1320, 0.14, 'triangle', 0.04, 1.02), 55); }
-  function sfxBrew(hq) { sfx(hq ? 520 : 320, 0.13, 'triangle', 0.04, hq ? 1.5 : 1.18); }
-  function sfxHarvest() { sfx(260, 0.07, 'square', 0.025, 1.35); }
-  function sfxUpgrade() { sfx(440, 0.08, 'square', 0.03); setTimeout(() => sfx(660, 0.12, 'square', 0.03), 60); }
+  function sfxCoin() { sfx(660, 0.09, 'sine', 0.026, 1.22); setTimeout(() => sfx(990, 0.14, 'triangle', 0.030, 1.01), 58); }
+  function sfxBrew(hq) { sfx(hq ? 460 : 290, 0.14, 'triangle', 0.030, hq ? 1.42 : 1.14); }
+  function sfxHarvest() { sfx(220, 0.09, 'triangle', 0.026, 1.38); setTimeout(() => sfx(330, 0.08, 'sine', 0.022, 1.15), 45); }
+  function sfxUpgrade() { sfx(392, 0.09, 'triangle', 0.026); setTimeout(() => sfx(588, 0.14, 'sine', 0.028), 65); }
+  function sfxMerchantExplode() { sfx(110, 0.45, 'sawtooth', 0.024, 0.55); setTimeout(() => sfx(554, 0.34, 'triangle', 0.030, 1.25), 90); }
+  function sfxRng() { sfx(520, 0.10, 'triangle', 0.028, 1.35); setTimeout(() => sfx(780, 0.12, 'sine', 0.026, 1.2), 70); }
 
   // =========================================================================
-  // 5. THREE.JS PSX LOW-POLY WIREFRAME LO-FI QUANTUM APOTHECARY
+  // 5. THREE.JS EFFICIENT PS1 BLOCKY RENDERER & SOFT COMFY SHADERS
   // =========================================================================
   const stage = document.getElementById('stage');
-  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  stage.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-7, 7, 5, -5, 0.1, 100);
   let camAngle = Math.PI * 0.25, targetCamAngle = Math.PI * 0.25;
   let camZoom = 1.0, targetCamZoom = 1.0;
-  const DEFAULT_LOOK = new THREE.Vector3(0, 1.65, 0.15);
+  const DEFAULT_LOOK = new THREE.Vector3(0, 1.25, 0.55);
   const camLook = DEFAULT_LOOK.clone();
-  const targetCamLook = DEFAULT_LOOK.clone();
 
   function updateCamera() {
     const aspect = window.innerWidth / window.innerHeight;
-    const view = 5.85 / camZoom;
+    const view = 6.1 / camZoom;
     camera.left = -view * aspect; camera.right = view * aspect;
     camera.top = view; camera.bottom = -view;
     camera.updateProjectionMatrix();
-    const r = 14.5;
-    camera.position.set(camLook.x + Math.cos(camAngle) * r, camLook.y + 7.85, camLook.z + Math.sin(camAngle) * r);
+    const r = 14.8;
+    camera.position.set(camLook.x + Math.cos(camAngle) * r, camLook.y + 8.15, camLook.z + Math.sin(camAngle) * r);
     camera.lookAt(camLook);
   }
-  updateCamera();
+  // Raised light-shader text layer (shares exact 3D camera, sits above world & CRT)
+  const textScene = new THREE.Scene();
+  const textRenderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'low-power' });
+  textRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  textRenderer.setClearColor(0x000000, 0);
+  renderer.domElement.className = 'world-canvas';
+  textRenderer.domElement.className = 'text-canvas';
 
-  const psxUniformsShared = { uSnap: { value: 180.0 }, uTime: { value: 0.0 } };
+  function makeLightTextMat(tex, opacity = 0.96) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: tex },
+        uOpacity: { value: opacity },
+        uLift: { value: 1.14 }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform float uOpacity;
+        uniform float uLift;
+        varying vec2 vUv;
+        void main() {
+          vec4 c = texture2D(uMap, vUv);
+          if (c.a < 0.02) discard;
+          // Lighter pass: gentle luminance lift + whisper-light retro shimmer
+          float scan = 0.97 + 0.03 * sin(gl_FragCoord.y * 1.35);
+          vec3 col = min(vec3(1.0), (c.rgb * uLift + vec3(0.025, 0.02, 0.04)) * scan);
+          gl_FragColor = vec4(col, c.a * uOpacity);
+        }
+      `,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false
+    });
+  }
 
-  function makePSXMat(baseHex, shadowHex, rimHex = 0xff1f4b, rimAmt = 0.38) {
+  function resizeRenderer() {
+    // Toned-down, smoother PS1 pass (1.25x smooth instead of 2.4x blocky crunch)
+    const scale = state.psxSnap ? 1.25 : 1.0;
+    const rw = Math.max(480, Math.round(window.innerWidth / scale));
+    const rh = Math.max(320, Math.round(window.innerHeight / scale));
+    renderer.setSize(rw, rh, false);
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.domElement.style.imageRendering = 'auto';
+
+    // Full-res crisp pixel-art text layer
+    const tw = Math.max(640, Math.round(window.innerWidth));
+    const th = Math.max(400, Math.round(window.innerHeight));
+    textRenderer.setSize(tw, th, false);
+    textRenderer.domElement.style.width = '100%';
+    textRenderer.domElement.style.height = '100%';
+    updateCamera();
+  }
+  resizeRenderer();
+  stage.appendChild(renderer.domElement);
+  stage.appendChild(textRenderer.domElement);
+
+  const psxUniformsShared = { uSnap: { value: 420.0 }, uTime: { value: 0.0 }, uMerchant: { value: 0.0 } };
+
+  function makePSXMat(baseHex, shadowHex, rimHex = 0x8ea8ff, rimAmt = 0.24) {
     return new THREE.ShaderMaterial({
       uniforms: {
         uBase: { value: new THREE.Color(baseHex) },
         uShadow: { value: new THREE.Color(shadowHex) },
         uRim: { value: new THREE.Color(rimHex) },
         uRimAmt: { value: rimAmt },
+        uGlow: { value: 0.0 },
+        uGlowCol: { value: new THREE.Color(0x7dd3c8) },
         uSnap: psxUniformsShared.uSnap,
-        uLightDir: { value: new THREE.Vector3(0.55, 0.85, 0.5).normalize() }
+        uMerchant: psxUniformsShared.uMerchant,
+        uLightDir: { value: new THREE.Vector3(0.50, 0.86, 0.52).normalize() }
       },
       vertexShader: `
         uniform float uSnap;
-        varying vec3 vNormalW; varying vec3 vViewDir;
+        varying vec3 vNormalW; varying vec3 vViewDir; varying float vDepth;
         void main() {
           vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
           vec4 clip = projectionMatrix * mvPos;
           if (uSnap > 10.0) {
-            vec2 grid = vec2(uSnap * 1.4, uSnap);
+            vec2 grid = vec2(uSnap * 1.35, uSnap);
             clip.xy = floor(clip.xy / clip.w * grid + 0.5) / grid * clip.w;
           }
           gl_Position = clip;
           vNormalW = normalize(mat3(modelMatrix) * normal);
           vViewDir = normalize(-mvPos.xyz);
+          vDepth = clamp((-mvPos.z - 12.0) / 14.0, 0.0, 1.0);
         }
       `,
       fragmentShader: `
         uniform vec3 uBase; uniform vec3 uShadow; uniform vec3 uRim;
-        uniform float uRimAmt; uniform vec3 uLightDir;
-        varying vec3 vNormalW; varying vec3 vViewDir;
+        uniform float uRimAmt; uniform float uGlow; uniform vec3 uGlowCol; uniform float uMerchant; uniform vec3 uLightDir;
+        varying vec3 vNormalW; varying vec3 vViewDir; varying float vDepth;
         float bayer4(vec2 p) {
           vec2 f = mod(floor(p), 4.0); int idx = int(f.y) * 4 + int(f.x); float m = 0.0;
           if (idx==0) m=0.0; else if (idx==1) m=8.0; else if (idx==2) m=2.0; else if (idx==3) m=10.0;
@@ -903,11 +697,18 @@
         void main() {
           vec3 N = normalize(vNormalW);
           float ndl = dot(N, uLightDir) * 0.5 + 0.5;
-          float b = bayer4(gl_FragCoord.xy * 0.5);
-          vec3 col = mix(uShadow, uBase, step(0.48, ndl + b * 0.24));
-          float fres = pow(1.0 - max(0.0, dot(N, normalize(vViewDir))), 2.6);
-          col += uRim * smoothstep(0.45, 0.9, fres) * uRimAmt;
-          col = floor(clamp(col + b * 0.035, 0.0, 1.0) * 24.0) / 24.0;
+          float b = bayer4(gl_FragCoord.xy);
+          float wrap = smoothstep(0.08, 0.94, ndl);
+          vec3 col = mix(uShadow, uBase, wrap);
+          vec3 hemi = mix(vec3(0.22, 0.16, 0.17), vec3(0.16, 0.21, 0.34), N.y * 0.5 + 0.5);
+          col = col * 0.88 + hemi * 0.22;
+          float fres = pow(1.0 - max(0.0, dot(N, normalize(vViewDir))), 2.1);
+          vec3 rimCol = mix(uRim, vec3(0.98, 0.82, 0.15), uMerchant * 0.65);
+          col += rimCol * smoothstep(0.32, 0.94, fres) * (uRimAmt + uGlow * 0.55);
+          col += uGlowCol * (uGlow * 0.34);
+          vec3 fogCol = mix(vec3(0.095, 0.088, 0.175), vec3(0.022, 0.018, 0.030), uMerchant);
+          col = mix(col, fogCol, vDepth * 0.35);
+          col = floor(clamp(col + b * 0.012, 0.0, 1.0) * 72.0) / 72.0;
           gl_FragColor = vec4(col, 1.0);
         }
       `
@@ -916,21 +717,27 @@
 
   const skyMat = new THREE.ShaderMaterial({
     depthWrite: false, depthTest: false,
-    uniforms: { uTime: psxUniformsShared.uTime },
+    uniforms: { uTime: psxUniformsShared.uTime, uMerchant: psxUniformsShared.uMerchant },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.999, 1.0); }`,
     fragmentShader: `
-      uniform float uTime; varying vec2 vUv;
+      uniform float uTime; uniform float uMerchant; varying vec2 vUv;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       void main() {
-        vec3 col = mix(vec3(0.025, 0.015, 0.045), vec3(0.06, 0.03, 0.11), vUv.y);
-        vec2 g = abs(fract(vUv * vec2(26.0, 16.0) - 0.5) - 0.5) / vec2(0.025);
-        float line = 1.0 - min(min(g.x, g.y), 1.0);
-        col += vec3(0.35, 0.05, 0.14) * line * 0.14 * (1.0 - vUv.y * 0.6);
-        vec2 sc = vUv * vec2(64.0, 36.0); vec2 id = floor(sc); vec2 f = fract(sc) - 0.5;
+        vec3 bot = vec3(0.075, 0.068, 0.135);
+        vec3 mid = vec3(0.105, 0.095, 0.195);
+        vec3 top = vec3(0.065, 0.082, 0.165);
+        vec3 col = mix(bot, mid, smoothstep(0.0, 0.55, vUv.y));
+        col = mix(col, top, smoothstep(0.55, 1.0, vUv.y));
+        float glow = exp(-length((vUv - vec2(0.5, 0.44)) * vec2(1.4, 1.8)) * 2.1);
+        col += vec3(0.055, 0.075, 0.115) * glow;
+        vec3 mCol = mix(vec3(0.012, 0.010, 0.018), vec3(0.065, 0.048, 0.012), glow);
+        col = mix(col, mCol, uMerchant * 0.92);
+        vec2 sc = vUv * vec2(58.0, 34.0); vec2 id = floor(sc); vec2 f = fract(sc) - 0.5;
         float h = hash(id);
-        if (h > 0.965) {
-          float tw = 0.6 + 0.4 * sin(uTime * 2.4 + h * 50.0);
-          col += mix(vec3(0.95,0.9,1.0), vec3(1.0,0.2,0.4), step(0.985, h)) * smoothstep(0.22, 0.03, length(f)) * tw * 0.85;
+        if (h > 0.972) {
+          float tw = 0.55 + 0.45 * sin(uTime * 1.6 + h * 50.0);
+          vec3 sCol = mix(vec3(0.85, 0.92, 1.0), vec3(0.98, 0.82, 0.18), uMerchant);
+          col += sCol * smoothstep(0.24, 0.04, length(f)) * tw * 0.55;
         }
         gl_FragColor = vec4(col, 1.0);
       }
@@ -941,24 +748,35 @@
   scene.add(skyQuad);
 
   // Materials
-  const matInk      = makePSXMat(0x181128, 0x090612, 0xff1f4b, 0.45);
-  const matIron     = makePSXMat(0x282138, 0x100c1a, 0xff5c82, 0.36);
-  const matVoidHead = new THREE.MeshBasicMaterial({ color: 0x05030a });
-  const matPlum     = makePSXMat(0x451f6b, 0x1d0b33, 0xff1f4b, 0.50);
-  const matPaper    = makePSXMat(0xf7f1eb, 0xcabed6, 0xff1f4b, 0.20);
-  const matRibbon   = makePSXMat(0xff1f4b, 0x8f0b27, 0xfacc15, 0.36);
-  const matWood     = makePSXMat(0x3a2444, 0x1a0f24, 0xff1f4b, 0.32);
-  const matLog      = makePSXMat(0x4a2518, 0x220e09, 0xfacc15, 0.40);
-  const matStone    = makePSXMat(0x261b3d, 0x110b21, 0x5eead4, 0.22);
-  const matGold     = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-  const matRedWire  = new THREE.MeshBasicMaterial({ color: 0xff1f4b, wireframe: true });
-  const matMintWire = new THREE.MeshBasicMaterial({ color: 0x5eead4, wireframe: true });
-  const matGoldWire = new THREE.MeshBasicMaterial({ color: 0xfacc15, wireframe: true });
-  const matVioWire  = new THREE.MeshBasicMaterial({ color: 0xc084fc, wireframe: true });
-  const matOutWhite = new THREE.MeshBasicMaterial({ color: 0xf8f2ec, side: THREE.BackSide });
-  const matOutRed   = new THREE.MeshBasicMaterial({ color: 0xff1f4b, side: THREE.BackSide });
+  const matInk      = makePSXMat(0x2c2646, 0x161329, 0x8ea8ff, 0.24);
+  const matIron     = makePSXMat(0x3a3452, 0x1d1930, 0xe8a87c, 0.26);
+  const matCauldron = makePSXMat(0x3a3452, 0x1d1930, 0xf2c97d, 0.28);
+  const matPlanter  = makePSXMat(0x4f3c5c, 0x291e33, 0x86efac, 0.26);
+  const matShroomA  = makePSXMat(0xc95d7e, 0x6f2d45, 0x86efac, 0.30);
+  const matShroomB  = makePSXMat(0x553d78, 0x2b1e42, 0x7dd3c8, 0.30);
+  const matCounter  = makePSXMat(0x4f3c5c, 0x291e33, 0xe8a87c, 0.22);
+  const matVoidHead = new THREE.MeshBasicMaterial({ color: 0x100d1f });
+  const matPlum     = makePSXMat(0x553d78, 0x2b1e42, 0xc4b5fd, 0.28);
+  const matPaper    = makePSXMat(0xebe4dc, 0xb7adc4, 0x93c5fd, 0.16);
+  const matRibbon   = makePSXMat(0xc95d7e, 0x6f2d45, 0xf2c97d, 0.26);
+  const matWood     = makePSXMat(0x4f3c5c, 0x291e33, 0xe8a87c, 0.22);
+  const matLog      = makePSXMat(0x634032, 0x2f1d17, 0xf2c97d, 0.28);
+  const matStone    = makePSXMat(0x322d4c, 0x1b172e, 0x7dd3c8, 0.18);
+  const matGold     = makePSXMat(0xf2c97d, 0xa87c3e, 0xfff3d1, 0.28);
+  const matRedWire  = new THREE.MeshBasicMaterial({ color: 0x8ea8ff, wireframe: true, transparent: true, opacity: 0.20 });
+  const matMintWire = new THREE.MeshBasicMaterial({ color: 0x7dd3c8, wireframe: true, transparent: true, opacity: 0.34 });
+  const matGoldWire = new THREE.MeshBasicMaterial({ color: 0xfacc15, wireframe: true, transparent: true, opacity: 0.44 });
+  const matVioWire  = new THREE.MeshBasicMaterial({ color: 0xc4b5fd, wireframe: true, transparent: true, opacity: 0.32 });
+  const matOutWhite = new THREE.MeshBasicMaterial({ color: 0x130f22, side: THREE.BackSide });
+  const matOutRed   = new THREE.MeshBasicMaterial({ color: 0x2a2344, side: THREE.BackSide });
 
-  function addPart(parent, geo, mat, pos = [0,0,0], rot = null, outMode = 'white', outScale = 1.06) {
+  matPlanter.uniforms.uGlowCol.value.setHex(0x86efac);
+  matShroomA.uniforms.uGlowCol.value.setHex(0x86efac);
+  matShroomB.uniforms.uGlowCol.value.setHex(0x86efac);
+  matCauldron.uniforms.uGlowCol.value.setHex(0xfacc15);
+  matCounter.uniforms.uGlowCol.value.setHex(0x7dd3c8);
+
+  function addPart(parent, geo, mat, pos = [0,0,0], rot = null, outMode = 'white', outScale = 1.05) {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(pos[0], pos[1], pos[2]);
     if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
@@ -972,31 +790,78 @@
   }
 
   const interactables = [];
-  function registerHit(mesh, kind, label, extra = null) {
-    mesh.userData = { kind, label, extra };
+  function registerHit(mesh, kind, extra = null) {
+    mesh.userData = { kind, extra };
     interactables.push(mesh);
   }
 
-  // =========================================================================
-  // 6. SHORT-HOURGLASS FACELESS WITCH (RED WIREFRAME GLASSES + ASCII EYES)
-  // =========================================================================
-  function makeGlyphTex(glyph, colorHex, fontSize = 186) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-    const g = c.getContext('2d'); g.clearRect(0, 0, 256, 256);
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `900 ${fontSize}px "Courier New", monospace`;
-    g.lineWidth = 14; g.strokeStyle = colorHex; g.shadowColor = colorHex; g.shadowBlur = 22;
-    g.strokeText(glyph, 128, 134);
-    g.lineWidth = 4; g.strokeStyle = '#ffffff';
-    g.strokeText(glyph, 128, 134);
+  // Helper: Large, crisp, NO-PANEL 3D text sprite
+  const PIX_FONT = '"Silkscreen", "Courier New", monospace';
+  const allPixelRedraws = [];
+
+  function drawPixText(g, txt, x, y, sizePx, col, shadowOff = 4, align = 'center') {
+    g.imageSmoothingEnabled = false;
+    g.font = `700 ${sizePx}px ${PIX_FONT}`;
+    g.textAlign = align;
+    g.textBaseline = 'middle';
+    // Crisp hard pixel-art drop shadow (no muddy blur)
+    g.fillStyle = '#090714';
+    g.fillText(txt, Math.round(x + shadowOff), Math.round(y + shadowOff));
+    g.fillStyle = 'rgba(9, 7, 20, 0.55)';
+    g.fillText(txt, Math.round(x + shadowOff * 0.5), Math.round(y + shadowOff * 1.35));
+    g.fillStyle = col;
+    g.fillText(txt, Math.round(x), Math.round(y));
+  }
+
+  function makeNoPanelTextSprite(initialText, colorHex, scaleX = 2.6, scaleY = 0.72) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 144;
+    const g = c.getContext('2d');
     const tex = new THREE.CanvasTexture(c);
     tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
-    return tex;
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, opacity: 0.99 });
+    const sp = new THREE.Sprite(mat);
+    sp.renderOrder = 20;
+    sp.scale.set(scaleX, scaleY, 1);
+    let lastKey = '';
+    let curTxt = initialText, curCol = colorHex;
+    const render = (force = false) => {
+      const key = curTxt + '|' + curCol;
+      if (!force && key === lastKey) return;
+      lastKey = key;
+      g.clearRect(0, 0, 512, 144);
+      drawPixText(g, curTxt, 256, 70, 52, curCol, 5, 'center');
+      tex.needsUpdate = true;
+    };
+    sp.userData.setText = (txt, col = colorHex) => {
+      curTxt = txt; curCol = col;
+      render(false);
+    };
+    allPixelRedraws.push(() => render(true));
+    render(true);
+    return sp;
+  }
+
+  // =========================================================================
+  // 6. FACELESS WITCH (EVENT-DRIVEN ASCII FACIAL EXPRESSIONS)
+  // =========================================================================
+  function makeGlyphTex(glyph, colorHex, fontSize = 152) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    const t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    const draw = () => {
+      g.clearRect(0, 0, 256, 256);
+      drawPixText(g, glyph, 128, 132, Math.round(fontSize * 0.78), colorHex, 8, 'center');
+      t.needsUpdate = true;
+    };
+    allPixelRedraws.push(draw);
+    draw();
+    return t;
   }
   const EXPRS = {
-    smug:  { L: makeGlyphTex('>', '#ff1f4b', 188), R: makeGlyphTex('<', '#ff1f4b', 188), M: makeGlyphTex('_', '#ff7597', 128) },
-    happy: { L: makeGlyphTex('^', '#ff4d79', 192), R: makeGlyphTex('^', '#ff4d79', 192), M: makeGlyphTex('w', '#ffb3c6', 122) },
-    cast:  { L: makeGlyphTex('✦', '#5eead4', 180), R: makeGlyphTex('✦', '#5eead4', 180), M: makeGlyphTex('o', '#99f6e4', 112) },
+    smug:  { L: makeGlyphTex('>', '#8ea8ff', 186), R: makeGlyphTex('<', '#8ea8ff', 186), M: makeGlyphTex('_', '#c4b5fd', 124) },
+    happy: { L: makeGlyphTex('^', '#7dd3c8', 190), R: makeGlyphTex('^', '#7dd3c8', 190), M: makeGlyphTex('w', '#a5f3fc', 120) },
+    cast:  { L: makeGlyphTex('*', '#f2c97d', 188), R: makeGlyphTex('*', '#f2c97d', 188), M: makeGlyphTex('o', '#fde68a', 112) },
     coin:  { L: makeGlyphTex('$', '#facc15', 182), R: makeGlyphTex('$', '#facc15', 182), M: makeGlyphTex('w', '#fde047', 118) }
   };
   const matEyeL = new THREE.MeshBasicMaterial({ map: EXPRS.smug.L, transparent: true, depthWrite: false });
@@ -1009,59 +874,60 @@
 
   for (const side of [-1, 1]) {
     const leg = new THREE.Group(); leg.position.set(side * 0.20, 0.54, 0); witchBody.add(leg);
-    addPart(leg, new THREE.CylinderGeometry(0.105, 0.115, 0.26, 7), matPaper, [0, -0.09, 0], null, 'red', 1.09);
+    addPart(leg, new THREE.CylinderGeometry(0.105, 0.115, 0.26, 7), matPaper, [0, -0.09, 0], null, 'red', 1.08);
     addPart(leg, new THREE.TorusGeometry(0.115, 0.022, 5, 10), matRibbon, [0, -0.14, 0], [Math.PI/2, 0, 0], null);
-    addPart(leg, new THREE.CylinderGeometry(0.14, 0.25, 0.42, 7), matInk, [0, -0.35, 0], null, 'white', 1.08);
+    addPart(leg, new THREE.CylinderGeometry(0.14, 0.25, 0.42, 7), matInk, [0, -0.35, 0], null, 'white', 1.07);
   }
   const torso = new THREE.Group(); torso.position.y = 0.54; witchBody.add(torso);
-  addPart(torso, new THREE.ConeGeometry(0.62, 0.52, 9), matPlum, [0, 0.20, 0], null, 'white', 1.06);
-  addPart(torso, new THREE.CylinderGeometry(0.54, 0.61, 0.08, 9), matPaper, [0, -0.03, 0], null, 'red', 1.05);
-  addPart(torso, new THREE.CylinderGeometry(0.18, 0.20, 0.13, 8), matRibbon, [0, 0.45, 0], null, 'white', 1.08);
-  addPart(torso, new THREE.CylinderGeometry(0.31, 0.17, 0.46, 8), matInk, [0, 0.72, 0], null, 'white', 1.07);
-  addPart(torso, new THREE.CylinderGeometry(0.15, 0.16, 0.07, 7), matRibbon, [0, 0.97, 0], null, 'white', 1.09);
+  addPart(torso, new THREE.ConeGeometry(0.62, 0.52, 9), matPlum, [0, 0.20, 0], null, 'white', 1.05);
+  addPart(torso, new THREE.CylinderGeometry(0.54, 0.61, 0.08, 9), matPaper, [0, -0.03, 0], null, 'red', 1.04);
+  addPart(torso, new THREE.CylinderGeometry(0.18, 0.20, 0.13, 8), matRibbon, [0, 0.45, 0], null, 'white', 1.07);
+  addPart(torso, new THREE.CylinderGeometry(0.31, 0.17, 0.46, 8), matInk, [0, 0.72, 0], null, 'white', 1.06);
+  addPart(torso, new THREE.CylinderGeometry(0.15, 0.16, 0.07, 7), matRibbon, [0, 0.97, 0], null, 'white', 1.08);
 
   const armL = new THREE.Group(); armL.position.set(-0.34, 0.88, 0);
   const armR = new THREE.Group(); armR.position.set( 0.34, 0.88, 0);
   torso.add(armL, armR);
   for (const [arm, side] of [[armL, -1], [armR, 1]]) {
-    addPart(arm, new THREE.DodecahedronGeometry(0.14, 0), matInk, [0, 0, 0], null, 'white', 1.1);
-    addPart(arm, new THREE.CylinderGeometry(0.09, 0.23, 0.40, 7), matInk, [side * 0.11, -0.36, 0], [0, 0, side * 0.22], 'white', 1.08);
+    addPart(arm, new THREE.DodecahedronGeometry(0.14, 0), matInk, [0, 0, 0], null, 'white', 1.09);
+    addPart(arm, new THREE.CylinderGeometry(0.09, 0.23, 0.40, 7), matInk, [side * 0.11, -0.36, 0], [0, 0, side * 0.22], 'white', 1.07);
   }
 
   const headGroup = new THREE.Group(); headGroup.position.set(0, 1.41, 0); torso.add(headGroup);
-  addPart(headGroup, new THREE.SphereGeometry(0.47, 10, 8), matVoidHead, [0, 0, 0], null, 'white', 1.05);
+  addPart(headGroup, new THREE.SphereGeometry(0.47, 10, 8), matVoidHead, [0, 0, 0], null, 'white', 1.04);
 
   const glassesGroup = new THREE.Group(); glassesGroup.position.set(0, -0.02, 0.54); headGroup.add(glassesGroup);
   const rimGeo = new THREE.TorusGeometry(0.248, 0.026, 6, 16);
-  const rimL = new THREE.Mesh(rimGeo, matRedWire); rimL.position.set(-0.262, 0, 0);
-  const rimR = new THREE.Mesh(rimGeo, matRedWire); rimR.position.set( 0.262, 0, 0);
-  const lensTint = new THREE.MeshBasicMaterial({ color: 0xff1f4b, transparent: true, opacity: 0.13, depthWrite: false });
+  const rimMat = new THREE.MeshBasicMaterial({ color: 0x8ea8ff, wireframe: true });
+  const rimL = new THREE.Mesh(rimGeo, rimMat); rimL.position.set(-0.262, 0, 0);
+  const rimR = new THREE.Mesh(rimGeo, rimMat); rimR.position.set( 0.262, 0, 0);
+  const lensTint = new THREE.MeshBasicMaterial({ color: 0x8ea8ff, transparent: true, opacity: 0.14, depthWrite: false });
   const lensL = new THREE.Mesh(new THREE.CircleGeometry(0.235, 14), lensTint); lensL.position.set(-0.262, 0, -0.012);
   const lensR = new THREE.Mesh(new THREE.CircleGeometry(0.235, 14), lensTint); lensR.position.set( 0.262, 0, -0.012);
   const eyePlaneL = new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.37), matEyeL); eyePlaneL.position.set(-0.262, 0, -0.002);
   const eyePlaneR = new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.37), matEyeR); eyePlaneR.position.set( 0.262, 0, -0.002);
   const mouthPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), matMouth); mouthPlane.position.set(0, -0.22, -0.002);
-  const gBridge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.028, 0.028), matRedWire);
+  const gBridge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.028, 0.028), rimMat);
   glassesGroup.add(rimL, rimR, lensL, lensR, eyePlaneL, eyePlaneR, mouthPlane, gBridge);
 
   const hairGroup = new THREE.Group(); headGroup.add(hairGroup);
-  addPart(hairGroup, new THREE.SphereGeometry(0.58, 9, 7, 0, Math.PI * 2, 0, Math.PI * 0.62), matInk, [0, 0.09, -0.04], null, 'white', 1.06);
-  addPart(hairGroup, new THREE.ConeGeometry(0.25, 0.45, 4), matInk, [ 0.00, 0.35, 0.46], [ 0.24, 0, Math.PI], 'white', 1.09);
-  addPart(hairGroup, new THREE.ConeGeometry(0.28, 0.56, 4), matInk, [-0.29, 0.29, 0.40], [ 0.18, 0, Math.PI - 0.30], 'white', 1.09);
-  addPart(hairGroup, new THREE.ConeGeometry(0.28, 0.56, 4), matInk, [ 0.29, 0.29, 0.40], [ 0.18, 0, Math.PI + 0.30], 'white', 1.09);
+  addPart(hairGroup, new THREE.SphereGeometry(0.58, 9, 7, 0, Math.PI * 2, 0, Math.PI * 0.62), matInk, [0, 0.09, -0.04], null, 'white', 1.05);
+  addPart(hairGroup, new THREE.ConeGeometry(0.25, 0.45, 4), matInk, [ 0.00, 0.35, 0.46], [ 0.24, 0, Math.PI], 'white', 1.08);
+  addPart(hairGroup, new THREE.ConeGeometry(0.28, 0.56, 4), matInk, [-0.29, 0.29, 0.40], [ 0.18, 0, Math.PI - 0.30], 'white', 1.08);
+  addPart(hairGroup, new THREE.ConeGeometry(0.28, 0.56, 4), matInk, [ 0.29, 0.29, 0.40], [ 0.18, 0, Math.PI + 0.30], 'white', 1.08);
   for (const side of [-1, 1]) {
-    addPart(hairGroup, new THREE.ConeGeometry(0.32, 1.14, 5), matInk, [side * 0.56, -0.18, 0.14], [0.06, 0, Math.PI + side * 0.26], 'white', 1.07);
-    addPart(hairGroup, new THREE.ConeGeometry(0.36, 1.02, 5), matInk, [side * 0.76,  0.08, -0.14], [0, 0, Math.PI + side * 0.78], 'white', 1.07);
-    addPart(hairGroup, new THREE.ConeGeometry(0.34, 1.02, 5), matInk, [side * 0.70, -0.36, -0.18], [0, 0, Math.PI + side * 0.55], 'white', 1.07);
+    addPart(hairGroup, new THREE.ConeGeometry(0.32, 1.14, 5), matInk, [side * 0.56, -0.18, 0.14], [0.06, 0, Math.PI + side * 0.26], 'white', 1.06);
+    addPart(hairGroup, new THREE.ConeGeometry(0.36, 1.02, 5), matInk, [side * 0.76,  0.08, -0.14], [0, 0, Math.PI + side * 0.78], 'white', 1.06);
+    addPart(hairGroup, new THREE.ConeGeometry(0.34, 1.02, 5), matInk, [side * 0.70, -0.36, -0.18], [0, 0, Math.PI + side * 0.55], 'white', 1.06);
   }
-  addPart(hairGroup, new THREE.ConeGeometry(0.56, 1.34, 5), matInk, [0, -0.26, -0.49], [-0.18, 0, Math.PI], 'white', 1.07);
+  addPart(hairGroup, new THREE.ConeGeometry(0.56, 1.34, 5), matInk, [0, -0.26, -0.49], [-0.18, 0, Math.PI], 'white', 1.06);
 
   const hatGroup = new THREE.Group(); hatGroup.position.set(0, 0.52, -0.15); hatGroup.rotation.set(-0.28, 0, -0.10); headGroup.add(hatGroup);
-  addPart(hatGroup, new THREE.CylinderGeometry(0.62, 1.08, 0.09, 9), matPlum, [0, 0, 0], null, 'white', 1.05);
-  addPart(hatGroup, new THREE.CylinderGeometry(0.47, 0.52, 0.14, 9), matRibbon, [0, 0.10, 0], null, 'white', 1.07);
-  addPart(hatGroup, new THREE.CylinderGeometry(0.25, 0.48, 0.50, 8), matPlum, [0, 0.40, 0], null, 'white', 1.07);
+  addPart(hatGroup, new THREE.CylinderGeometry(0.62, 1.08, 0.09, 9), matPlum, [0, 0, 0], null, 'white', 1.04);
+  addPart(hatGroup, new THREE.CylinderGeometry(0.47, 0.52, 0.14, 9), matRibbon, [0, 0.10, 0], null, 'white', 1.06);
+  addPart(hatGroup, new THREE.CylinderGeometry(0.25, 0.48, 0.50, 8), matPlum, [0, 0.40, 0], null, 'white', 1.06);
   const hatTip = new THREE.Group(); hatTip.position.set(0.06, 0.62, -0.04); hatTip.rotation.set(-0.24, 0, -0.60); hatGroup.add(hatTip);
-  addPart(hatTip, new THREE.ConeGeometry(0.25, 0.68, 7), matPlum, [0, 0.28, 0], null, 'white', 1.08);
+  addPart(hatTip, new THREE.ConeGeometry(0.25, 0.68, 7), matPlum, [0, 0.28, 0], null, 'white', 1.07);
   const starCharm = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), matGoldWire);
   starCharm.position.set(0.05, 0.58, 0.06); hatTip.add(starCharm);
 
@@ -1069,100 +935,180 @@
   scene.add(witchRoot);
 
   // =========================================================================
-  // 7. PSX MAGIC SHOP + SCULPTED CAULDRON + UPGRADE-POPULATED SHELVES
+  // 7. DIORAMA FLOOR WITH BAKED-IN LEDGER (COINS, ACT, STOCK, BREWS/COLLECTS)
   // =========================================================================
   const shopGroup = new THREE.Group();
   scene.add(shopGroup);
 
-  // 3D Pulsing Wireframe Tutorial Spotlight / Reticle Ring
-  const tutBeacon = new THREE.Group();
-  tutBeacon.visible = false;
-  const tutRing = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.15, 16), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
-  tutRing.rotation.x = -Math.PI / 2;
-  const tutArrow = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.55, 4), new THREE.MeshBasicMaterial({ color: 0xfacc15, wireframe: true }));
-  tutArrow.rotation.x = Math.PI; tutArrow.position.y = 1.45;
-  tutBeacon.add(tutRing, tutArrow);
-  scene.add(tutBeacon);
-
-  addPart(shopGroup, new THREE.BoxGeometry(7.8, 0.6, 7.2), matStone, [0, -0.32, 0.2], null, 'red', 1.01);
-  const floorWire = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7.0, 8, 8), matRedWire);
-  floorWire.rotation.x = -Math.PI / 2; floorWire.position.set(0, 0.02, 0.2);
+  // Extended clean diorama plinth so the front floor apron cleanly displays the live ledger
+  addPart(shopGroup, new THREE.BoxGeometry(8.2, 0.64, 8.8), matStone, [0, -0.34, 0.95], null, 'red', 1.01);
+  const floorWire = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 7.0, 8, 8), matRedWire);
+  floorWire.rotation.x = -Math.PI / 2; floorWire.position.set(0, 0.015, 0.2);
   shopGroup.add(floorWire);
 
-  addPart(shopGroup, new THREE.BoxGeometry(7.6, 3.3, 0.24), matInk, [0, 1.65, -3.25], null, 'red', 1.01);
-  addPart(shopGroup, new THREE.BoxGeometry(0.24, 3.3, 6.8), matInk, [-3.78, 1.65, 0.15], null, 'red', 1.01);
-  const archWire = new THREE.Mesh(new THREE.BoxGeometry(7.7, 3.4, 0.34), matRedWire);
-  archWire.position.set(0, 1.7, -3.25); shopGroup.add(archWire);
+  // BAKED-IN DIORAMA FLOOR LEDGER (Front apron, zero DOM HUD!)
+  // Walls
+  addPart(shopGroup, new THREE.BoxGeometry(7.6, 3.45, 0.24), matInk, [0, 1.72, -3.25], null, 'red', 1.01);
+  addPart(shopGroup, new THREE.BoxGeometry(0.24, 3.45, 6.8), matInk, [-3.78, 1.72, 0.15], null, 'red', 1.01);
 
-  function makeSignTex(text, colorHex) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-    const g = c.getContext('2d');
-    g.fillStyle = '#090612'; g.fillRect(0, 0, 512, 128);
-    g.strokeStyle = colorHex; g.lineWidth = 8; g.strokeRect(8, 8, 496, 112);
-    g.font = 'bold 54px "Courier New", monospace';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = colorHex; g.shadowColor = colorHex; g.shadowBlur = 18;
-    g.fillText(text, 256, 66);
-    const t = new THREE.CanvasTexture(c);
-    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
-    return t;
+  // 1. 3D BACK WALL HUD (CR, ACT, SHELF, RATE, STREAK behind the witch)
+  const wallCanvas = document.createElement('canvas');
+  wallCanvas.width = 1024; wallCanvas.height = 280;
+  const wallCtx = wallCanvas.getContext('2d');
+  const wallTex = new THREE.CanvasTexture(wallCanvas);
+  wallTex.magFilter = THREE.NearestFilter; wallTex.minFilter = THREE.NearestFilter;
+  const backWallHud = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.6, 1.80),
+    makeLightTextMat(wallTex, 0.99)
+  );
+  backWallHud.position.set(0.0, 2.52, -3.02);
+  backWallHud.renderOrder = 6;
+  textScene.add(backWallHud);
+
+  // 2. SHROOM PROJECTION ON THE SIDE OF THE MUSHROOMS
+  const shroomSideCanvas = document.createElement('canvas');
+  shroomSideCanvas.width = 512; shroomSideCanvas.height = 192;
+  const shroomSideCtx = shroomSideCanvas.getContext('2d');
+  const shroomSideTex = new THREE.CanvasTexture(shroomSideCanvas);
+  shroomSideTex.magFilter = THREE.NearestFilter; shroomSideTex.minFilter = THREE.NearestFilter;
+  const shroomSideTag = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.25, 0.84),
+    makeLightTextMat(shroomSideTex, 0.99)
+  );
+  shroomSideTag.position.set(3.52, 0.88, 1.24);
+  shroomSideTag.rotation.y = Math.PI * 0.22;
+  shroomSideTag.renderOrder = 10;
+  textScene.add(shroomSideTag);
+
+  // 3. ELIXIR (+ CHARM / RELIC) PROJECTION ON THE SIDE OF THE POTION / CAULDRON
+  const potionSideCanvas = document.createElement('canvas');
+  potionSideCanvas.width = 512; potionSideCanvas.height = 256;
+  const potionSideCtx = potionSideCanvas.getContext('2d');
+  const potionSideTex = new THREE.CanvasTexture(potionSideCanvas);
+  potionSideTex.magFilter = THREE.NearestFilter; potionSideTex.minFilter = THREE.NearestFilter;
+  const potionSideTag = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.35, 1.18),
+    makeLightTextMat(potionSideTex, 0.99)
+  );
+  potionSideTag.position.set(-3.22, 1.05, 1.62);
+  potionSideTag.rotation.y = Math.PI * 0.24;
+  potionSideTag.renderOrder = 10;
+  textScene.add(potionSideTag);
+
+  let lastFloorHash = '';
+  function drawFloorLedger(force = false) {
+    const caps = getCaps();
+    const owned = countOwnedNodes();
+    const recLabel = state.activeRecipe.toUpperCase();
+    const hash = [
+      Math.floor(state.coin), Math.floor(state.coinPerSecSmooth), state.streak, state.act, state.rep, state.seals,
+      Math.floor(state.reagents), caps.reagents, state.stock.elixir, caps.elixir, state.stock.charm, caps.charm,
+      state.stock.relic, caps.relic, owned, recLabel, inSweetSpot() ? 1 : 0, getHarvestYield()
+    ].join('|');
+    if (!force && hash === lastFloorHash) return;
+    lastFloorHash = hash;
+
+    // A. Back Wall 3D Pixel-Art HUD (CR, ACT, SHELF)
+    const wg = wallCtx;
+    wg.clearRect(0, 0, 1024, 280);
+    drawPixText(wg, `${fmt(state.coin)} CR`, 512, 74, 82, '#ffe09c', 6, 'center');
+    const actStr = `${ACTS[state.act].name} // REP ${fmt(state.rep)}` + (state.seals > 0 ? ` // SEALS ${fmt(state.seals)}` : '');
+    drawPixText(wg, actStr, 512, 166, 36, '#9eeae2', 4, 'center');
+    const shelfStr = `SHELF ${owned}/220   +${fmt(state.coinPerSecSmooth)}/S   X${getStreakMult().toFixed(2)}`;
+    drawPixText(wg, shelfStr, 512, 228, 30, '#ddd6fe', 4, 'center');
+    wallTex.needsUpdate = true;
+
+    // B. Shroom Projection beside the Mushrooms
+    const sg = shroomSideCtx;
+    sg.clearRect(0, 0, 512, 192);
+    const lowShroom = state.reagents < getRecipeCost(state.activeRecipe);
+    drawPixText(sg, 'SHROOM', 24, 54, 42, lowShroom ? '#fde047' : '#a7f3d0', 4, 'left');
+    drawPixText(sg, `${Math.floor(state.reagents)}/${caps.reagents} (+${getHarvestYield()})`, 24, 122, 40, lowShroom ? '#fde047' : '#f8f5ff', 4, 'left');
+    shroomSideTex.needsUpdate = true;
+
+    // C. Elixir / Charm / Relic Projection beside the Cauldron
+    const pg = potionSideCtx;
+    pg.clearRect(0, 0, 512, 256);
+    const hq = inSweetSpot();
+    const elxMark = state.activeRecipe === 'elixir' ? '>' : ' ';
+    drawPixText(pg, `${elxMark}ELIXIR ${state.stock.elixir}/${caps.elixir}`, 24, 56, 38, hq && state.activeRecipe === 'elixir' ? '#fde047' : '#f5a3bd', 4, 'left');
+    let nextY = 122;
+    if (isRecipeUnlocked('charm')) {
+      const chMark = state.activeRecipe === 'charm' ? '>' : ' ';
+      drawPixText(pg, `${chMark}CHARM ${state.stock.charm}/${caps.charm}`, 24, nextY, 34, hq && state.activeRecipe === 'charm' ? '#fde047' : '#9eeae2', 4, 'left');
+      nextY += 60;
+    }
+    if (isRecipeUnlocked('relic')) {
+      const rlMark = state.activeRecipe === 'relic' ? '>' : ' ';
+      drawPixText(pg, `${rlMark}RELIC ${state.stock.relic}/${caps.relic}`, 24, nextY, 34, hq && state.activeRecipe === 'relic' ? '#fde047' : '#ddd6fe', 4, 'left');
+      nextY += 60;
+    }
+    if (hq) {
+      drawPixText(pg, '[HQ SWEET SPOT]', 24, Math.min(nextY, 214), 28, '#fde047', 4, 'left');
+    } else if (!isRecipeUnlocked('charm')) {
+      drawPixText(pg, `COST ${getRecipeCost(state.activeRecipe)} SHROOM`, 24, 124, 28, '#d4cce8', 4, 'left');
+    }
+    potionSideTex.needsUpdate = true;
   }
-  const openSign = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.68), new THREE.MeshBasicMaterial({ map: makeSignTex('br3w // OPEN', '#ff1f4b') }));
-  openSign.position.set(0, 2.75, -3.05);
-  shopGroup.add(openSign);
+  allPixelRedraws.push(() => drawFloorLedger(true));
 
   // --- SHOP COUNTER ---
   const counterGrp = new THREE.Group(); counterGrp.position.set(0, 0.02, 0.68); shopGroup.add(counterGrp);
-  addPart(counterGrp, new THREE.BoxGeometry(3.4, 0.96, 0.88), matWood, [0, 0.48, 0], null, 'red', 1.02);
+  addPart(counterGrp, new THREE.BoxGeometry(3.4, 0.96, 0.88), matCounter, [0, 0.48, 0], null, 'red', 1.02);
   addPart(counterGrp, new THREE.BoxGeometry(3.56, 0.12, 1.02), matPlum, [0, 0.98, 0], null, 'white', 1.02);
-  const counterWire = new THREE.Mesh(new THREE.BoxGeometry(3.58, 1.04, 1.04), matRedWire);
-  counterWire.position.set(0, 0.52, 0); counterGrp.add(counterWire);
-  const bellMesh = addPart(counterGrp, new THREE.ConeGeometry(0.16, 0.16, 7), matGold, [1.18, 1.12, 0.1], null, 'white', 1.1);
-  const counterHit = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.4, 1.4), new THREE.MeshBasicMaterial({ visible: false }));
-  counterHit.position.set(0, 0.7, 0); counterGrp.add(counterHit);
-  registerHit(counterHit, 'serve', 'RING COUNTER BELL · SERVE FUNCTION');
+  const bellMesh = addPart(counterGrp, new THREE.ConeGeometry(0.16, 0.16, 7), matGold, [0.45, 1.12, 0.12], null, 'white', 1.09);
+  const counterHit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.35, 1.3), new THREE.MeshBasicMaterial({ visible: false }));
+  counterHit.position.set(-0.35, 0.7, 0); counterGrp.add(counterHit);
+  registerHit(counterHit, 'serve');
 
-  // --- 3 OPEN-FRONT APOTHECARY CABINETS (POPULATED BY BOTH STOCK & PURCHASED UPGRADES!) ---
+  // --- 3D RNG EMITTER PEDESTAL ---
+  const rngGrp = new THREE.Group(); rngGrp.position.set(1.42, 1.04, 0.08); counterGrp.add(rngGrp);
+  addPart(rngGrp, new THREE.CylinderGeometry(0.24, 0.30, 0.16, 6), matIron, [0, 0.08, 0], null, 'white', 1.07);
+  const rngCoreMat = makePSXMat(0x7dd3c8, 0x265c66, 0xfacc15, 0.35);
+  rngCoreMat.uniforms.uGlowCol.value.setHex(0xfacc15);
+  const rngCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), rngCoreMat);
+  rngCrystal.position.set(0, 0.44, 0); rngGrp.add(rngCrystal);
+  const rngRingMat = new THREE.MeshBasicMaterial({ color: 0x7dd3c8, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
+  const rngRing = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.34, 16), rngRingMat);
+  rngRing.rotation.x = -Math.PI / 2; rngRing.position.set(0, 0.20, 0); rngGrp.add(rngRing);
+  const rngHit = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.98, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  rngHit.position.set(0, 0.45, 0); rngGrp.add(rngHit);
+  registerHit(rngHit, 'rng');
+
+  // --- 3 APOTHECARY CABINETS ---
   const shelfStockMeshes = { elixir: [], charm: [], relic: [] };
-  const shelfUpgradeCurios = []; // Every purchased shop upgrade fills physical shelf/cabinet slots!
+  const shelfUpgradeCurios = [];
 
   function buildShelf(x, y, z, rotY, titleColor, stockKey, maxVis) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY; shopGroup.add(g);
     addPart(g, new THREE.BoxGeometry(2.1, 2.15, 0.08), matInk, [0, 1.08, -0.20], null, null);
-    addPart(g, new THREE.BoxGeometry(0.10, 2.15, 0.48), matWood, [-1.02, 1.08, 0], null, 'red', 1.04);
-    addPart(g, new THREE.BoxGeometry(0.10, 2.15, 0.48), matWood, [ 1.02, 1.08, 0], null, 'red', 1.04);
-    [0.08, 0.72, 1.36, 2.08].forEach(sy => {
-      addPart(g, new THREE.BoxGeometry(2.14, 0.09, 0.50), matWood, [0, sy, 0], null, null);
-    });
-    const w = new THREE.Mesh(new THREE.BoxGeometry(2.18, 2.18, 0.52), new THREE.MeshBasicMaterial({ color: titleColor, wireframe: true }));
+    addPart(g, new THREE.BoxGeometry(0.10, 2.15, 0.48), matWood, [-1.02, 1.08, 0], null, 'red', 1.03);
+    addPart(g, new THREE.BoxGeometry(0.10, 2.15, 0.48), matWood, [ 1.02, 1.08, 0], null, 'red', 1.03);
+    [0.08, 0.72, 1.36, 2.08].forEach(sy => addPart(g, new THREE.BoxGeometry(2.14, 0.09, 0.50), matWood, [0, sy, 0], null, null));
+    const w = new THREE.Mesh(new THREE.BoxGeometry(2.18, 2.18, 0.52), new THREE.MeshBasicMaterial({ color: titleColor, wireframe: true, transparent: true, opacity: 0.22 }));
     w.position.set(0, 1.08, 0); g.add(w);
 
-    // Consumable stock row (bottom & middle front)
     const itemGeo = stockKey === 'elixir' ? new THREE.CylinderGeometry(0.08, 0.13, 0.30, 6)
                   : stockKey === 'charm'  ? new THREE.OctahedronGeometry(0.15, 0)
-                  :                         new THREE.TorusKnotGeometry(0.12, 0.036, 24, 6);
-    const itemMat = stockKey === 'elixir' ? new THREE.MeshBasicMaterial({ color: 0xff2a55 })
-                  : stockKey === 'charm'  ? new THREE.MeshBasicMaterial({ color: 0x5eead4, wireframe: true })
-                  :                         new THREE.MeshBasicMaterial({ color: 0xc084fc, wireframe: true });
+                  :                         new THREE.TorusKnotGeometry(0.12, 0.036, 20, 5);
+    const itemMat = stockKey === 'elixir' ? makePSXMat(0xe07a9a, 0x7a344c, 0xf2c97d, 0.25)
+                  : stockKey === 'charm'  ? matMintWire
+                  :                         matVioWire;
     for (let i = 0; i < maxVis; i++) {
       const row = Math.floor(i / 4), col = i % 4;
       const m = new THREE.Mesh(itemGeo, itemMat);
       m.position.set(-0.66 + col * 0.44, 0.32 + row * 0.64, 0.10);
-      m.visible = false;
-      g.add(m);
-      shelfStockMeshes[stockKey].push(m);
+      m.visible = false; g.add(m); shelfStockMeshes[stockKey].push(m);
     }
 
-    // Upgrade curios (populate upper shelf & cabinet top & back-row cubbies as you buy upgrades!)
     const curioGeos = [
-      new THREE.CylinderGeometry(0.05, 0.12, 0.32, 6), // alembic flask
-      new THREE.OctahedronGeometry(0.14, 0),           // prism crystal
-      new THREE.TorusGeometry(0.11, 0.035, 5, 10),     // brass ring
-      new THREE.BoxGeometry(0.18, 0.24, 0.14),         // grimoire/jar
-      new THREE.ConeGeometry(0.12, 0.28, 5)            // reagent vial
+      new THREE.CylinderGeometry(0.05, 0.12, 0.32, 6),
+      new THREE.OctahedronGeometry(0.14, 0),
+      new THREE.TorusGeometry(0.11, 0.035, 5, 10),
+      new THREE.BoxGeometry(0.18, 0.24, 0.14),
+      new THREE.ConeGeometry(0.12, 0.28, 5)
     ];
-    const curioMats = [matRedWire, matMintWire, matGoldWire, matVioWire, new THREE.MeshBasicMaterial({ color: 0x4ade80, wireframe: true })];
-    // 10 upgrade slots per cabinet (top rack + upper cubby + mid-back slots)
+    const curioMats = [matRedWire, matMintWire, matGoldWire, matVioWire, new THREE.MeshBasicMaterial({ color: 0x86efac, wireframe: true, transparent: true, opacity: 0.38 })];
     const slotCoords = [
       [-0.72, 1.56, 0.02], [-0.24, 1.56, 0.02], [0.24, 1.56, 0.02], [0.72, 1.56, 0.02],
       [-0.75, 2.28, 0.00], [-0.25, 2.28, 0.00], [0.25, 2.28, 0.00], [0.75, 2.28, 0.00],
@@ -1170,115 +1116,119 @@
     ];
     slotCoords.forEach(([cx, cy, cz], idx) => {
       const m = new THREE.Mesh(curioGeos[(idx + shelfUpgradeCurios.length) % curioGeos.length], curioMats[(idx + shelfUpgradeCurios.length) % curioMats.length]);
-      m.position.set(cx, cy, cz);
-      m.visible = false;
-      g.add(m);
-      shelfUpgradeCurios.push(m);
+      m.position.set(cx, cy, cz); m.visible = false; g.add(m); shelfUpgradeCurios.push(m);
     });
   }
-  buildShelf(-2.25, 0.02, -2.85, 0, 0xff1f4b, 'elixir', 8);
-  buildShelf( 2.25, 0.02, -2.85, 0, 0x5eead4, 'charm',  8);
-  buildShelf(-3.42, 0.02, -0.75, Math.PI / 2, 0xc084fc, 'relic', 8);
+  buildShelf(-2.25, 0.02, -2.85, 0, 0xe07a9a, 'elixir', 8);
+  buildShelf( 2.25, 0.02, -2.85, 0, 0x7dd3c8, 'charm',  8);
+  buildShelf(-3.42, 0.02, -0.75, Math.PI / 2, 0xc4b5fd, 'relic', 8);
 
-  // Additional Counter & Wall Shop Upgrade Fixtures (populated as you buy upgrades!)
-  const counterCurioPos = [[-1.42, 1.15, -0.15], [-0.85, 1.16, -0.22], [0.72, 1.16, -0.22], [1.46, 1.15, -0.15]];
+  const counterCurioPos = [[-1.42, 1.15, -0.15], [-0.85, 1.16, -0.22], [0.05, 1.16, -0.22], [0.85, 1.15, -0.22]];
   counterCurioPos.forEach(([cx, cy, cz], i) => {
     const m = new THREE.Mesh(
       i % 2 === 0 ? new THREE.CylinderGeometry(0.06, 0.11, 0.28, 6) : new THREE.OctahedronGeometry(0.13, 0),
       i % 2 === 0 ? matMintWire : matGoldWire
     );
-    m.position.set(cx, cy, cz);
-    m.visible = false;
-    counterGrp.add(m);
-    shelfUpgradeCurios.push(m);
+    m.position.set(cx, cy, cz); m.visible = false; counterGrp.add(m); shelfUpgradeCurios.push(m);
   });
 
-  // --- PROPER SCULPTED PSX WITCH CAULDRON (BELLY + ROLLED RIM + 3 FEET + HANDLES + FIREPIT + BUBBLES + LADLE) ---
+  // --- SCULPTED CAULDRON + VISUAL TEMP ---
   const cauldronGrp = new THREE.Group(); cauldronGrp.position.set(-2.35, 0.04, 1.35); shopGroup.add(cauldronGrp);
 
-  // Crossed firewood logs + pulsing wireframe ember flames underneath
   addPart(cauldronGrp, new THREE.CylinderGeometry(0.07, 0.07, 1.05, 5), matLog, [0, 0.07, 0], [0, 0.4, Math.PI / 2], null);
   addPart(cauldronGrp, new THREE.CylinderGeometry(0.07, 0.07, 1.05, 5), matLog, [0, 0.07, 0], [0, -0.5, Math.PI / 2], null);
   const fireFlames = [];
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2;
-    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 4), i % 2 === 0 ? matRedWire : matGoldWire);
-    fl.position.set(Math.cos(a) * 0.22, 0.19, Math.sin(a) * 0.22);
+  const flameMatA = new THREE.MeshBasicMaterial({ color: 0x6b7280, transparent: true, opacity: 0.78 });
+  const flameMatB = new THREE.MeshBasicMaterial({ color: 0xf2c97d, wireframe: true, transparent: true, opacity: 0.65 });
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.36, 4), i % 2 === 0 ? flameMatA : flameMatB);
+    fl.position.set(Math.cos(a) * 0.24, 0.18, Math.sin(a) * 0.24);
     cauldronGrp.add(fl);
     fireFlames.push(fl);
   }
 
-  // 3 stubby cast-iron cauldron feet
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2 + 0.3;
-    addPart(cauldronGrp, new THREE.CylinderGeometry(0.09, 0.06, 0.26, 6), matIron, [Math.cos(a) * 0.42, 0.16, Math.sin(a) * 0.42], [Math.sin(a)*0.2, 0, -Math.cos(a)*0.2], 'white', 1.08);
+    addPart(cauldronGrp, new THREE.CylinderGeometry(0.09, 0.06, 0.26, 6), matCauldron, [Math.cos(a) * 0.42, 0.16, Math.sin(a) * 0.42], [Math.sin(a)*0.2, 0, -Math.cos(a)*0.2], 'white', 1.07);
   }
+  addPart(cauldronGrp, new THREE.SphereGeometry(0.66, 10, 7, 0, Math.PI * 2, 0.55, Math.PI - 0.55), matCauldron, [0, 0.62, 0], null, 'white', 1.05);
+  addPart(cauldronGrp, new THREE.CylinderGeometry(0.50, 0.57, 0.24, 10, 1, true), matCauldron, [0, 0.96, 0], null, 'white', 1.05);
+  addPart(cauldronGrp, new THREE.TorusGeometry(0.52, 0.075, 6, 12), matCauldron, [0, 1.07, 0], [Math.PI / 2, 0, 0], 'red', 1.06);
+  addPart(cauldronGrp, new THREE.TorusGeometry(0.14, 0.028, 5, 10), matCauldron, [-0.66, 0.72, 0], [0, Math.PI / 2, 0.25], 'white', 1.09);
+  addPart(cauldronGrp, new THREE.TorusGeometry(0.14, 0.028, 5, 10), matCauldron, [ 0.66, 0.72, 0], [0, Math.PI / 2, -0.25], 'white', 1.09);
 
-  // Sculpted bulbous cauldron pot belly (clipped hemisphere + tapered neck + thick rolled lip)
-  addPart(cauldronGrp, new THREE.SphereGeometry(0.66, 10, 7, 0, Math.PI * 2, 0.55, Math.PI - 0.55), matIron, [0, 0.62, 0], null, 'white', 1.05);
-  addPart(cauldronGrp, new THREE.CylinderGeometry(0.50, 0.57, 0.24, 10, 1, true), matIron, [0, 0.96, 0], null, 'white', 1.05);
-  addPart(cauldronGrp, new THREE.TorusGeometry(0.52, 0.075, 6, 12), matIron, [0, 1.07, 0], [Math.PI / 2, 0, 0], 'red', 1.07);
-  // Subtle crimson wireframe overlay on cauldron belly
-  const caulWire = new THREE.Mesh(new THREE.SphereGeometry(0.68, 9, 6, 0, Math.PI * 2, 0.65, Math.PI - 0.65), matRedWire);
-  caulWire.position.set(0, 0.62, 0); cauldronGrp.add(caulWire);
-  // Side iron ring handles
-  addPart(cauldronGrp, new THREE.TorusGeometry(0.14, 0.028, 5, 10), matIron, [-0.66, 0.72, 0], [0, Math.PI / 2, 0.25], 'white', 1.1);
-  addPart(cauldronGrp, new THREE.TorusGeometry(0.14, 0.028, 5, 10), matIron, [ 0.66, 0.72, 0], [0, Math.PI / 2, -0.25], 'white', 1.1);
-  // Glowing bubbling liquid surface inside the rim
-  const brothMat = new THREE.MeshBasicMaterial({ color: 0xff1f4b });
+  const brothMat = new THREE.MeshBasicMaterial({ color: 0x6b5b95 });
   const brothDisk = new THREE.Mesh(new THREE.CircleGeometry(0.49, 10), brothMat);
   brothDisk.rotation.x = -Math.PI / 2; brothDisk.position.set(0, 1.01, 0); cauldronGrp.add(brothDisk);
-  // Wooden stir ladle leaning out of the cauldron
-  addPart(cauldronGrp, new THREE.CylinderGeometry(0.032, 0.04, 0.95, 5), matWood, [0.22, 1.26, -0.10], [0.22, 0, -0.42], 'white', 1.12);
-  // Rising 3D wireframe bubbles
-  const caulBubbles = [];
-  for (let i = 0; i < 6; i++) {
-    const b = new THREE.Mesh(new THREE.OctahedronGeometry(0.07 + (i % 3) * 0.025, 0), i % 2 === 0 ? matMintWire : matGoldWire);
-    b.position.set((Math.random() - 0.5) * 0.5, 1.05 + i * 0.14, (Math.random() - 0.5) * 0.5);
-    cauldronGrp.add(b);
-    caulBubbles.push({ mesh: b, phase: i * 1.1 });
-  }
-  const caulHit = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 1.45, 8), new THREE.MeshBasicMaterial({ visible: false }));
-  caulHit.position.set(0, 0.72, 0); cauldronGrp.add(caulHit);
-  registerHit(caulHit, 'brew', 'BREW AT CAULDRON (USES ♣)');
 
-  // --- INTERACTIVE HERB & SHROOM PLANTER (RIGHT WING) ---
+  const sweetHaloMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.0 });
+  const sweetHalo = new THREE.Mesh(new THREE.RingGeometry(0.60, 0.74, 16), sweetHaloMat);
+  sweetHalo.rotation.x = -Math.PI / 2; sweetHalo.position.set(0, 1.12, 0); cauldronGrp.add(sweetHalo);
+
+  addPart(cauldronGrp, new THREE.CylinderGeometry(0.032, 0.04, 0.95, 5), matWood, [0.22, 1.26, -0.10], [0.22, 0, -0.42], 'white', 1.10);
+
+  const caulBubbles = [];
+  const bubMat = new THREE.MeshBasicMaterial({ color: 0x7dd3c8, wireframe: true, transparent: true, opacity: 0.75 });
+  for (let i = 0; i < 8; i++) {
+    const b = new THREE.Mesh(new THREE.OctahedronGeometry(0.06 + (i % 3) * 0.025, 0), bubMat);
+    b.position.set((Math.random() - 0.5) * 0.5, 1.05 + i * 0.12, (Math.random() - 0.5) * 0.5);
+    cauldronGrp.add(b);
+    caulBubbles.push({ mesh: b, phase: i * 0.85 });
+  }
+  const caulHit = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 1.5, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  caulHit.position.set(0, 0.74, 0); cauldronGrp.add(caulHit);
+  registerHit(caulHit, 'brew');
+
+  // --- LARGER INTERACTIVE SHROOM PLANTER ---
   const planterGrp = new THREE.Group(); planterGrp.position.set(2.55, 0.04, 0.95); shopGroup.add(planterGrp);
-  addPart(planterGrp, new THREE.BoxGeometry(1.5, 0.52, 1.5), matWood, [0, 0.26, 0], null, 'red', 1.03);
-  const planterWire = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.56, 1.56), matMintWire);
-  planterWire.position.set(0, 0.28, 0); planterGrp.add(planterWire);
+  addPart(planterGrp, new THREE.BoxGeometry(1.7, 0.56, 1.7), matPlanter, [0, 0.28, 0], null, 'red', 1.03);
   const shrooms = [];
-  [[-0.4,0.52,-0.35],[0.35,0.52,-0.25],[0,0.52,0.15],[-0.35,0.52,0.4],[0.4,0.52,0.38],[0.02,0.52,-0.42]].forEach(([sx, sy, sz], i) => {
+  [[-0.45,0.56,-0.38],[0.40,0.56,-0.28],[0,0.56,0.16],[-0.40,0.56,0.44],[0.45,0.56,0.42],[0.02,0.56,-0.46]].forEach(([sx, sy, sz], i) => {
     const sg = new THREE.Group(); sg.position.set(sx, sy, sz);
-    addPart(sg, new THREE.CylinderGeometry(0.05, 0.08, 0.28, 5), matPaper, [0, 0.14, 0], null, null);
-    addPart(sg, new THREE.ConeGeometry(0.22, 0.22, 6), i % 2 === 0 ? matRibbon : matPlum, [0, 0.32, 0], null, 'white', 1.08);
+    addPart(sg, new THREE.CylinderGeometry(0.06, 0.095, 0.34, 5), matPaper, [0, 0.17, 0], null, null);
+    addPart(sg, new THREE.ConeGeometry(0.27, 0.26, 6), i % 2 === 0 ? matShroomA : matShroomB, [0, 0.38, 0], null, 'white', 1.07);
     planterGrp.add(sg); shrooms.push(sg);
   });
-  const planterHit = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.35, 1.75), new THREE.MeshBasicMaterial({ visible: false }));
-  planterHit.position.set(0, 0.65, 0); planterGrp.add(planterHit);
-  registerHit(planterHit, 'harvest', 'HARVEST REAGENTS ♣');
+  const planterHit = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.5, 1.95), new THREE.MeshBasicMaterial({ visible: false }));
+  planterHit.position.set(0, 0.72, 0); planterGrp.add(planterHit);
+  registerHit(planterHit, 'harvest');
 
-  // Orbiting Wireframe Shop Upgrades (for deep late-game beyond the 34 shelf/counter curios)
+  // --- LARGE, NO-PANEL 3D WORLD TEXT SPRITES (RAISED LAYER) ---
+  const lblHarvest3D = makeNoPanelTextSprite('HARVEST', '#a7f3d0', 2.8, 0.78);
+  lblHarvest3D.position.set(2.55, 2.28, 0.95);
+  textScene.add(lblHarvest3D);
+
+  const lblBrew3D = makeNoPanelTextSprite('BREW', '#ffe09c', 2.5, 0.72);
+  lblBrew3D.position.set(-2.35, 2.58, 1.35);
+  textScene.add(lblBrew3D);
+
+  const lblServe3D = makeNoPanelTextSprite('SERVE', '#9eeae2', 2.5, 0.72);
+  lblServe3D.position.set(-0.20, 2.70, 1.35);
+  textScene.add(lblServe3D);
+
+  const lblRng3D = makeNoPanelTextSprite('RNG', '#c7d2fe', 2.0, 0.62);
+  lblRng3D.position.set(1.42, 2.48, 0.76);
+  textScene.add(lblRng3D);
+
+  // Orbiting late-game orbs & Void Cat
   const shopUpgradeProps = [];
   for (let i = 0; i < 36; i++) {
     const ang = (i / 36) * Math.PI * 2;
-    const rad = 4.55 + (i % 3) * 0.45;
-    const geo = i % 3 === 0 ? new THREE.OctahedronGeometry(0.20, 0) : i % 3 === 1 ? new THREE.TetrahedronGeometry(0.22, 0) : new THREE.BoxGeometry(0.22, 0.22, 0.22);
+    const rad = 4.65 + (i % 3) * 0.45;
+    const geo = i % 3 === 0 ? new THREE.OctahedronGeometry(0.18, 0) : i % 3 === 1 ? new THREE.TetrahedronGeometry(0.20, 0) : new THREE.BoxGeometry(0.20, 0.20, 0.20);
     const m = new THREE.Mesh(geo, i % 3 === 0 ? matRedWire : (i % 3 === 1 ? matMintWire : matGoldWire));
     m.position.set(Math.cos(ang) * rad, 1.15 + (i % 5) * 0.45, Math.sin(ang) * rad);
-    m.visible = false;
-    scene.add(m);
-    shopUpgradeProps.push(m);
+    m.visible = false; scene.add(m); shopUpgradeProps.push(m);
   }
 
-  // Unlockable Void Cat Cashier on the counter
   const voidCat = new THREE.Group(); voidCat.position.set(-1.18, 1.06, 0.65); voidCat.visible = false; shopGroup.add(voidCat);
-  addPart(voidCat, new THREE.BoxGeometry(0.32, 0.26, 0.36), matInk, [0, 0.13, 0], null, 'red', 1.09);
-  addPart(voidCat, new THREE.ConeGeometry(0.08, 0.16, 4), matInk, [-0.10, 0.32, 0.10], null, 'white', 1.1);
-  addPart(voidCat, new THREE.ConeGeometry(0.08, 0.16, 4), matInk, [ 0.10, 0.32, 0.10], null, 'white', 1.1);
+  addPart(voidCat, new THREE.BoxGeometry(0.32, 0.26, 0.36), matInk, [0, 0.13, 0], null, 'red', 1.08);
+  addPart(voidCat, new THREE.ConeGeometry(0.08, 0.16, 4), matInk, [-0.10, 0.32, 0.10], null, 'white', 1.09);
+  addPart(voidCat, new THREE.ConeGeometry(0.08, 0.16, 4), matInk, [ 0.10, 0.32, 0.10], null, 'white', 1.09);
 
-  // Ambient PSX Wireframe Dust Motes
-  const moteCount = 90;
+  // Soft Ambient Dusk Motes
+  const moteCount = 80;
   const motePos = new Float32Array(moteCount * 3);
   for (let i = 0; i < moteCount; i++) {
     motePos[i * 3] = (Math.random() - 0.5) * 11;
@@ -1287,87 +1237,184 @@
   }
   const moteGeo = new THREE.BufferGeometry();
   moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
-  const motePts = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xff5c82, size: 0.11, transparent: true, opacity: 0.72 }));
+  const motePts = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0x9bc4ff, size: 0.085, transparent: true, opacity: 0.42 }));
   scene.add(motePts);
 
   // =========================================================================
-  // 8. ABSTRACT QUANTUM / MATH FUNCTION ASCII GLYPH CUSTOMERS
+  // 8. 4D ENTITY SHOPKEEPER (ENTERS AS WEIRD CUSTOMER -> EXPLODES ON CLICK!)
   // =========================================================================
-  const customerGroup = new THREE.Group();
-  scene.add(customerGroup);
-  const custMeshes = new Map();
+  const merchantCustomerGrp = new THREE.Group();
+  merchantCustomerGrp.visible = false;
+  scene.add(merchantCustomerGrp);
 
-  function makeFuncSpriteTex(glyphText, colorHex, isVip) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 160;
-    const g = c.getContext('2d'); g.clearRect(0, 0, 256, 160);
-    g.font = `900 ${glyphText.length > 5 ? 52 : 68}px "Courier New", monospace`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 10; g.strokeStyle = '#07050c'; g.strokeText(glyphText, 128, 82);
-    g.fillStyle = isVip ? '#facc15' : colorHex;
-    g.shadowColor = isVip ? '#facc15' : colorHex; g.shadowBlur = 18;
-    g.fillText(glyphText, 128, 82);
+  // Pitch-black uncanny 4D core sitting at customer height
+  const merchCore = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.46, 0),
+    new THREE.MeshBasicMaterial({ color: 0x030206 })
+  );
+  merchCore.position.set(0, 1.05, 0);
+  merchantCustomerGrp.add(merchCore);
+
+  // True 4D Tesseract edges around the core
+  const TESS_VERTS = [];
+  for (let i = 0; i < 16; i++) {
+    TESS_VERTS.push([(i & 1) ? 1 : -1, (i & 2) ? 1 : -1, (i & 4) ? 1 : -1, (i & 8) ? 1 : -1]);
+  }
+  const TESS_EDGES = [];
+  for (let i = 0; i < 16; i++) {
+    for (let b = 0; b < 4; b++) {
+      const j = i ^ (1 << b);
+      if (j > i) TESS_EDGES.push([i, j]);
+    }
+  }
+  const tessPos = new Float32Array(TESS_EDGES.length * 2 * 3);
+  const tessGeo = new THREE.BufferGeometry();
+  tessGeo.setAttribute('position', new THREE.BufferAttribute(tessPos, 3));
+  const tessLines = new THREE.LineSegments(
+    tessGeo,
+    new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.95 })
+  );
+  tessLines.position.set(0, 1.05, 0);
+  merchantCustomerGrp.add(tessLines);
+
+  function makeDollarTex(sym) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, 128, 128);
+    drawPixText(g, sym, 64, 64, 68, '#fde047', 6, 'center');
     const t = new THREE.CanvasTexture(c);
     t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
     return t;
   }
+  const dollarTexA = makeDollarTex('$');
+  const dollarTexB = makeDollarTex('$$');
 
-  function makeOrderBubbleTex(iconText, isVip) {
-    const c = document.createElement('canvas'); c.width = 160; c.height = 104;
+  // Tight orbiting $ around the weird sitting customer
+  const merchMiniDollars = [];
+  for (let i = 0; i < 6; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dollarTexA, transparent: true }));
+    sp.scale.set(0.42, 0.42, 1);
+    merchantCustomerGrp.add(sp);
+    merchMiniDollars.push({ sp, ang: (i / 6) * Math.PI * 2 });
+  }
+
+  // No-panel 3D label above the sitting 4D entity (raised layer)
+  const lblMerch3D = makeNoPanelTextSprite('$ ??? $', '#fde047', 2.2, 0.62);
+  lblMerch3D.position.set(0, 2.38, 0);
+  lblMerch3D.visible = false;
+  textScene.add(lblMerch3D);
+
+  const merchHit = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.2, 1.3), new THREE.MeshBasicMaterial({ visible: false }));
+  merchHit.position.set(0, 1.1, 0);
+  merchantCustomerGrp.add(merchHit);
+  registerHit(merchHit, 'merchant');
+
+  // Store-encompassing explosion group (ONLY expands when you click the 4D customer!)
+  const merchantExplosionGrp = new THREE.Group();
+  merchantExplosionGrp.visible = false;
+  scene.add(merchantExplosionGrp);
+
+  const storeCage = new THREE.Mesh(
+    new THREE.BoxGeometry(8.8, 5.4, 9.2),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15, wireframe: true, transparent: true, opacity: 0.42 })
+  );
+  storeCage.position.set(0, 2.3, 0.6);
+  merchantExplosionGrp.add(storeCage);
+
+  const merchOrbitDollars = [];
+  for (let i = 0; i < 14; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: i % 3 === 0 ? dollarTexB : dollarTexA, transparent: true }));
+    sp.scale.set(0.95, 0.95, 1);
+    merchantExplosionGrp.add(sp);
+    merchOrbitDollars.push({ sp, ang: (i / 14) * Math.PI * 2, rad: 4.35, baseY: 1.1 + (i % 4) * 0.9 });
+  }
+
+  function updateTesseract(t, scaleMul) {
+    const a = t * 0.85, b = t * 0.56;
+    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+    const proj = TESS_VERTS.map(([x, y, z, w]) => {
+      const x1 = x * ca - w * sa;
+      const w1 = x * sa + w * ca;
+      const z1 = z * cb - w1 * sb;
+      const w2 = z * sb + w1 * cb;
+      const d = 2.6 / (2.8 - w2);
+      return [x1 * d * scaleMul, y * d * scaleMul, z1 * d * scaleMul];
+    });
+    let idx = 0;
+    for (const [i, j] of TESS_EDGES) {
+      const p1 = proj[i], p2 = proj[j];
+      tessPos[idx++] = p1[0]; tessPos[idx++] = p1[1]; tessPos[idx++] = p1[2];
+      tessPos[idx++] = p2[0]; tessPos[idx++] = p2[1]; tessPos[idx++] = p2[2];
+    }
+    tessGeo.attributes.position.needsUpdate = true;
+  }
+
+  // =========================================================================
+  // 9. QUANTUM FUNCTION ASCII CUSTOMERS (ZERO EMOJIS)
+  // =========================================================================
+  const customerGroup = new THREE.Group();
+  scene.add(customerGroup);
+  const customerTextGroup = new THREE.Group();
+  textScene.add(customerTextGroup);
+  const custMeshes = new Map();
+
+  function makeFuncSpriteTex(glyphText, colorHex, isVip) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 144;
     const g = c.getContext('2d');
-    g.fillStyle = '#090612'; g.fillRect(6, 6, 148, 92);
-    g.strokeStyle = isVip ? '#facc15' : '#5eead4'; g.lineWidth = 6; g.strokeRect(8, 8, 144, 88);
-    g.font = 'bold 46px "Courier New", monospace';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = isVip ? '#facc15' : '#f8f2ec';
-    g.fillText(iconText, 80, 54);
+    const col = isVip ? '#fde047' : colorHex;
+    drawPixText(g, glyphText, 128, 72, glyphText.length > 5 ? 36 : 46, col, 4, 'center');
     const t = new THREE.CanvasTexture(c);
     t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
     return t;
+  }
+  function makeOrderTagTex(codeText, isVip) {
+    const c = document.createElement('canvas'); c.width = 260; c.height = 84;
+    const g = c.getContext('2d');
+    const col = isVip ? '#fde047' : '#f8f5ff';
+    drawPixText(g, codeText, 130, 42, 30, col, 4, 'center');
+    const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+    return tex;
   }
 
   function createCustomerMesh(cust) {
     const g = new THREE.Group();
-    const wireMat = new THREE.MeshBasicMaterial({ color: cust.fn.color, wireframe: true });
-    // Abstract floating quantum wireframe manifold body
+    const wireMat = new THREE.MeshBasicMaterial({ color: cust.fn.color, wireframe: true, transparent: true, opacity: 0.78 });
     const coreGeo = cust.fn.shape === 'torus' ? new THREE.TorusGeometry(0.36, 0.11, 5, 10)
-                  : cust.fn.shape === 'knot'  ? new THREE.TorusKnotGeometry(0.28, 0.08, 24, 5)
+                  : cust.fn.shape === 'knot'  ? new THREE.TorusKnotGeometry(0.28, 0.08, 20, 5)
                   : cust.fn.shape === 'icosa' ? new THREE.IcosahedronGeometry(0.40, 0)
                   :                             new THREE.OctahedronGeometry(0.42, 0);
     const manifold = new THREE.Mesh(coreGeo, wireMat);
-    manifold.position.set(0, 0.92, 0);
-    g.add(manifold);
+    manifold.position.set(0, 0.92, 0); g.add(manifold);
 
-    // Outer orbital phase ring
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.48, 0.53, 12), new THREE.MeshBasicMaterial({ color: cust.fn.color, side: THREE.DoubleSide, transparent: true, opacity: 0.55 }));
-    ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.25, 0);
-    g.add(ring);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.48, 0.53, 12), new THREE.MeshBasicMaterial({ color: cust.fn.color, side: THREE.DoubleSide, transparent: true, opacity: 0.45 }));
+    ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.25, 0); g.add(ring);
 
-    // Large glowing ASCII math/quantum glyph core sprite
-    const glyphSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeFuncSpriteTex(cust.fn.glyph, cust.fn.color, cust.vip), transparent: true, depthTest: false }));
-    glyphSp.position.set(0, 1.02, 0.15); glyphSp.scale.set(1.25, 0.78, 1);
-    g.add(glyphSp);
+    const tg = new THREE.Group();
+    const glyphSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeFuncSpriteTex(cust.fn.glyph, cust.fn.color, cust.vip), transparent: true, depthTest: false, depthWrite: false }));
+    glyphSp.position.set(0, 1.12, 0.15); glyphSp.scale.set(1.24, 0.72, 1); glyphSp.renderOrder = 14; tg.add(glyphSp);
 
-    // Diegetic order bubble above the function
-    const icon = cust.want === 'elixir' ? '🧪' : (cust.want === 'charm' ? '✦' : '◆');
-    const orderSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeOrderBubbleTex(cust.vip ? `★${icon}` : icon, cust.vip), transparent: true }));
-    orderSp.position.set(0, 1.98, 0); orderSp.scale.set(0.88, 0.58, 1);
-    g.add(orderSp);
+    const tag = cust.want === 'elixir' ? '[ELIXIR]' : (cust.want === 'charm' ? '[CHARM]' : '[RELIC]');
+    const orderSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeOrderTagTex(cust.vip ? `VIP ${tag}` : tag, cust.vip), transparent: true, depthTest: false, depthWrite: false }));
+    orderSp.position.set(0, 2.12, 0); orderSp.scale.set(1.36, 0.50, 1); orderSp.renderOrder = 15; tg.add(orderSp);
 
     const hit = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.1, 1.0), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.set(0, 1.05, 0);
-    hit.userData = { kind: 'customer', label: `SERVE ${cust.fn.glyph} (${cust.fn.tag}) ${icon}`, extra: cust.id };
-    g.add(hit);
-    interactables.push(hit);
+    hit.userData = { kind: 'customer', extra: cust.id };
+    g.add(hit); interactables.push(hit);
 
     g.position.set(cust.slotX, 0.05, 3.6);
+    tg.position.set(cust.slotX, 0.05, 3.6);
     customerGroup.add(g);
-    custMeshes.set(cust.id, { group: g, hit, manifold, ring });
+    customerTextGroup.add(tg);
+    custMeshes.set(cust.id, { group: g, textGroup: tg, hit, manifold, ring });
   }
 
   function removeCustomerMesh(id) {
     const entry = custMeshes.get(id);
     if (!entry) return;
     customerGroup.remove(entry.group);
+    if (entry.textGroup) customerTextGroup.remove(entry.textGroup);
     const idx = interactables.indexOf(entry.hit);
     if (idx >= 0) interactables.splice(idx, 1);
     custMeshes.delete(id);
@@ -1382,113 +1429,59 @@
     const want = pool[Math.floor(Math.random() * pool.length)];
     const vipChance = 0.07 + sumPerk('vipRate') + (state.act >= 2 ? 0.08 : 0);
     const vip = Math.random() < vipChance;
-    const fn = vip
-      ? VIP_FUNCS[Math.floor(Math.random() * VIP_FUNCS.length)]
-      : QUANTUM_FUNCS[Math.floor(Math.random() * QUANTUM_FUNCS.length)];
+    const fn = vip ? VIP_FUNCS[Math.floor(Math.random() * VIP_FUNCS.length)] : QUANTUM_FUNCS[Math.floor(Math.random() * QUANTUM_FUNCS.length)];
     const usedSlots = new Set(state.customers.map(c => c.slotIdx));
     let slotIdx = 0;
     while (usedSlots.has(slotIdx) && slotIdx < maxQ) slotIdx++;
-    const slotX = (slotIdx - (maxQ - 1) / 2) * 1.32;
-    const maxPat = 25 + sumBranch('signage') * 1.1;
+    const slotX = (slotIdx - (maxQ - 1) / 2) * 1.25 - 0.35;
+    const maxPat = 44 + sumBranch('signage') * 1.4;
     const cust = { id: state.nextCustId++, want, vip, fn, slotIdx, slotX, patience: maxPat, maxPat, z: 3.6 };
     state.customers.push(cust);
     createCustomerMesh(cust);
   }
 
   // =========================================================================
-  // 9. PLAYER-PACED MULTI-BEAT ACT CUTSCENES (FIRST TIME ONLY, NEVER RUSHES)
-  // =========================================================================
-  const csLayer = document.getElementById('cutscene-layer');
-  let activeCutscene = null; // { actIdx, beatIdx }
-
-  function playActCutsceneIfNew(actIdx) {
-    if (state.seenCutscenes[actIdx]) return;
-    state.seenCutscenes[actIdx] = true;
-    activeCutscene = { actIdx, beatIdx: 0 };
-    renderCutsceneBeat();
-    csLayer.classList.add('show');
-    sfxUpgrade();
-  }
-
-  function getActiveBeat() {
-    if (!activeCutscene) return null;
-    return ACTS[activeCutscene.actIdx].beats[activeCutscene.beatIdx] || null;
-  }
-
-  function renderCutsceneBeat() {
-    if (!activeCutscene) return;
-    const actObj = ACTS[activeCutscene.actIdx];
-    const beat = actObj.beats[activeCutscene.beatIdx];
-    document.getElementById('cs-kicker').textContent = `${actObj.name} // ${activeCutscene.beatIdx + 1}/${actObj.beats.length}`;
-    document.getElementById('cs-ascii').textContent = beat.ascii;
-    document.getElementById('cs-title').textContent = beat.title;
-    document.getElementById('cs-spec').textContent = beat.spec;
-    document.getElementById('cs-step-dots').innerHTML = actObj.beats.map((_, i) =>
-      `<div class="cs-dot ${i <= activeCutscene.beatIdx ? 'on' : ''}"></div>`).join('');
-    const nextBtn = document.getElementById('btn-cs-next');
-    if (beat.requireAction) {
-      csLayer.classList.add('interactive-step');
-      nextBtn.style.display = 'none';
-    } else {
-      csLayer.classList.remove('interactive-step');
-      nextBtn.style.display = '';
-      nextBtn.textContent = activeCutscene.beatIdx >= actObj.beats.length - 1 ? 'OPEN SHOP ▸ [SPACE]' : 'NEXT ▸ [SPACE]';
-    }
-    targetCamAngle = beat.camAngle;
-    targetCamZoom = beat.camZoom;
-    if (beat.lookAt) targetCamLook.set(beat.lookAt[0], beat.lookAt[1], beat.lookAt[2]);
-    else targetCamLook.copy(DEFAULT_LOOK);
-    if (beat.highlight) {
-      tutBeacon.visible = true;
-      tutBeacon.position.set(beat.highlight[0], beat.highlight[1], beat.highlight[2]);
-    } else {
-      tutBeacon.visible = false;
-    }
-  }
-
-  function notifyTutorialAction(actionName) {
-    const beat = getActiveBeat();
-    if (beat && beat.requireAction === actionName) {
-      advanceCutscene();
-    }
-  }
-
-  function advanceCutscene() {
-    if (!activeCutscene) return;
-    const actObj = ACTS[activeCutscene.actIdx];
-    if (activeCutscene.beatIdx + 1 < actObj.beats.length) {
-      activeCutscene.beatIdx++;
-      sfx(540, 0.08, 'triangle', 0.03, 1.15);
-      renderCutsceneBeat();
-    } else {
-      endCutscene();
-    }
-  }
-
-  function endCutscene() {
-    activeCutscene = null;
-    csLayer.classList.remove('show', 'interactive-step');
-    tutBeacon.visible = false;
-    targetCamAngle = Math.PI * 0.25;
-    targetCamZoom = 1.0;
-    targetCamLook.copy(DEFAULT_LOOK);
-  }
-
-  document.getElementById('btn-cs-next').addEventListener('click', advanceCutscene);
-  document.getElementById('btn-cs-skip').addEventListener('click', endCutscene);
-
-  // =========================================================================
-  // 10. CORE SHOP ACTIONS
+  // 10. CORE ACTIONS, RNG ETHER STREAM, 4D MERCHANT ENTRY/EXPLOSION
   // =========================================================================
   const popupsEl = document.getElementById('popups');
-  function spawnPopup(text, worldPos, color = '#facc15') {
+  function projectToScreen(worldPos) {
     const v = worldPos.clone().project(camera);
+    return {
+      x: Math.round((v.x * 0.5 + 0.5) * window.innerWidth),
+      y: Math.round((-v.y * 0.5 + 0.5) * window.innerHeight)
+    };
+  }
+  function spawnPopup(text, worldPos, color = '#f2c97d') {
+    const p = projectToScreen(worldPos);
     const el = document.createElement('div');
     el.className = 'pop'; el.textContent = text; el.style.color = color;
-    el.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
-    el.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight}px`;
+    el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
     popupsEl.appendChild(el);
-    setTimeout(() => el.remove(), 960);
+    setTimeout(() => el.remove(), 920);
+  }
+
+  const etherParticles = [];
+  function emitEtherBurst(count = 8, isSurge = false) {
+    const origin = new THREE.Vector3();
+    rngCrystal.getWorldPosition(origin);
+    const p = projectToScreen(origin);
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'ether-num';
+      const tok = Math.random() < 0.45
+        ? ETHER_TOKENS[Math.floor(Math.random() * ETHER_TOKENS.length)]
+        : (Math.random() < 0.5 ? String(Math.floor(Math.random() * 9999)) : (Math.random() * 99).toFixed(2));
+      el.textContent = tok;
+      el.style.color = isSurge ? (i % 2 === 0 ? '#facc15' : '#7dd3c8') : '#a5b4fc';
+      popupsEl.appendChild(el);
+      const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.4;
+      const spd = (isSurge ? 170 : 115) + Math.random() * 140;
+      etherParticles.push({
+        el, x: p.x, y: p.y,
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 45,
+        life: 0, maxLife: (isSurge ? 1.45 : 1.05) + Math.random() * 0.5
+      });
+    }
   }
 
   let toastTimer = null;
@@ -1496,34 +1489,59 @@
     const el = document.getElementById('banner-toast');
     el.textContent = msg; el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  let exprResetTimer = null;
+  function setExpr(key, tempMs = 0) {
+    const e = EXPRS[key] || EXPRS.smug;
+    matEyeL.map = e.L; matEyeR.map = e.R; matMouth.map = e.M;
+    matEyeL.needsUpdate = matEyeR.needsUpdate = matMouth.needsUpdate = true;
+    clearTimeout(exprResetTimer);
+    if (tempMs > 0) exprResetTimer = setTimeout(() => setExpr(state.merchantPhase === 'exploded' ? 'coin' : (state.streak >= 4 ? 'happy' : 'smug'), 0), tempMs);
+    else state.expr = key;
   }
 
   let witchBounce = 0;
+  let planterBounce = 0;
   function doHarvest(fromClick = true) {
     const caps = getCaps();
     const added = Math.min(getHarvestYield(), caps.reagents - state.reagents);
-    if (added <= 0) { if (fromClick) showToast('REAGENT BIN FULL — BREW STOCK!'); return false; }
+    if (added <= 0) { if (fromClick) showToast('PLANTER FULL -- BREW AT CAULDRON'); return false; }
     state.reagents += added;
-    if (fromClick) { sfxHarvest(); witchBounce = 0.25; spawnPopup(`+${added} ♣`, new THREE.Vector3(2.55, 1.35, 0.95), '#86efac'); notifyTutorialAction('harvest'); }
+    if (fromClick) {
+      sfxHarvest(); witchBounce = 0.24; planterBounce = 0.35; setExpr('happy', 550);
+      spawnPopup(`+${added} SHROOM`, new THREE.Vector3(2.55, 1.45, 0.95), '#86efac');
+      if (state.tutStep === 0) state.tutStep = 1;
+    }
     return true;
+  }
+
+  function cycleRecipe() {
+    const list = ['elixir'];
+    if (isRecipeUnlocked('charm')) list.push('charm');
+    if (isRecipeUnlocked('relic')) list.push('relic');
+    const idx = (list.indexOf(state.activeRecipe) + 1) % list.length;
+    state.activeRecipe = list[idx];
+    showToast(`RECIPE // ${state.activeRecipe.toUpperCase()}`);
+    drawFloorLedger();
   }
 
   function doBrew(fromClick = true) {
     const rec = state.activeRecipe, cost = getRecipeCost(rec), caps = getCaps();
-    if (state.stock[rec] >= caps[rec]) { if (fromClick) showToast('SHELF FULL — SERVE FUNCTIONS!'); return false; }
-    if (state.reagents < cost) { if (fromClick) showToast(`NEED ${cost} ♣ REAGENTS`); return false; }
+    if (state.stock[rec] >= caps[rec]) { if (fromClick) showToast('SHELF FULL -- SERVE FUNCTIONS'); return false; }
+    if (state.reagents < cost) { if (fromClick) showToast(`LOW SHROOM -- HARVEST (${cost} NEEDED)`); return false; }
     state.reagents -= cost;
     state.temp = Math.min(100, state.temp + (fromClick ? 14 : 5));
     const isHQ = Math.random() < getHQChance();
     state.stock[rec] += 1;
     if (isHQ) state.hqStock[rec] = Math.min(state.stock[rec], (state.hqStock[rec] || 0) + 1);
-    if (inSweetSpot()) state.rushCharge = Math.min(100, state.rushCharge + (fromClick ? 12 : 4));
+    if (inSweetSpot()) state.rushCharge = Math.min(100, state.rushCharge + (fromClick ? 6 : 1.5));
     if (fromClick) {
-      sfxBrew(isHQ); witchBounce = 0.35; setExpr(isHQ ? 'cast' : 'happy', 650);
-      const icon = rec === 'elixir' ? '🧪' : (rec === 'charm' ? '✦' : '◆');
-      spawnPopup(isHQ ? `★ HQ ${icon}` : `+1 ${icon}`, new THREE.Vector3(-2.35, 1.55, 1.35), isHQ ? '#facc15' : '#5eead4');
-      notifyTutorialAction('brew');
+      sfxBrew(isHQ); witchBounce = 0.34; setExpr(isHQ ? 'cast' : 'happy', 680);
+      const tag = rec.toUpperCase();
+      spawnPopup(isHQ ? `HQ ${tag}` : `+1 ${tag}`, new THREE.Vector3(-2.35, 1.55, 1.35), isHQ ? '#facc15' : '#7dd3c8');
+      if (state.tutStep === 1) state.tutStep = 2;
     }
     return true;
   }
@@ -1532,7 +1550,7 @@
     const idx = state.customers.findIndex(c => c.id === id);
     if (idx < 0) return false;
     const c = state.customers[idx];
-    if ((state.stock[c.want] || 0) <= 0) { if (fromClick) showToast(`OUT OF ${c.want.toUpperCase()} — BREW MORE!`); return false; }
+    if ((state.stock[c.want] || 0) <= 0) { if (fromClick) showToast(`BREW ${c.want.toUpperCase()} FIRST`); return false; }
     state.stock[c.want] -= 1;
     const usedHQ = (state.hqStock[c.want] || 0) > 0;
     if (usedHQ) state.hqStock[c.want] -= 1;
@@ -1543,59 +1561,113 @@
     const repGain = (c.want === 'elixir' ? 1 : c.want === 'charm' ? 3 : 8) * (c.vip ? 3 : 1);
 
     state.coin += payout; state.runCoin += payout; state.rep += repGain;
-    state.rushCharge = Math.min(100, state.rushCharge + (c.vip ? 18 : 9));
+    state.rushCharge = Math.min(100, state.rushCharge + (c.vip ? 12 : 5));
     state.recentSales.push({ t: performance.now(), amt: payout });
 
     removeCustomerMesh(c.id);
     state.customers.splice(idx, 1);
 
-    sfxCoin(); witchBounce = 0.45; setExpr('coin', 750);
-    spawnPopup(`${c.fn.glyph} +${fmt(payout)}◈`, new THREE.Vector3(c.slotX, 1.85, 1.6), '#facc15');
-    notifyTutorialAction('serve');
+    sfxCoin(); witchBounce = 0.42; setExpr('coin', 780);
+    spawnPopup(`${c.fn.glyph} +${fmt(payout)} CR`, new THREE.Vector3(c.slotX, 1.85, 1.6), '#facc15');
+    if (state.tutStep === 2) state.tutStep = 3;
     checkActProgression();
+    if (!state.merchantFirstTriggered && state.coin >= 90 && state.merchantPhase === 'away') {
+      state.merchantFirstTriggered = true;
+      arriveMerchantCustomer();
+    }
     return true;
   }
 
   function serveNextReady(fromClick = true) {
     const ready = state.customers.find(c => (state.stock[c.want] || 0) > 0);
     if (ready) return serveCustomerById(ready.id, fromClick);
-    if (fromClick && state.customers.length > 0) showToast(`BREW ${state.customers[0].want.toUpperCase()} TO SERVE ${state.customers[0].fn.glyph}!`);
+    if (fromClick && state.customers.length > 0) showToast(`BREW ${state.customers[0].want.toUpperCase()} FOR ${state.customers[0].fn.glyph}`);
     return false;
   }
 
-  function triggerRushHour() {
-    if (state.rushCharge < 100 || state.rushLeft > 0) return;
-    state.rushCharge = 0; state.rushLeft = state.act >= 4 ? 28 : 14;
-    sfx(660, 0.14, 'square', 0.04, 1.5); setExpr('cast', 2000);
-    showToast('RUSH HOUR ACTIVE! 3× SALES & 2× SPEED');
+  function pressRngButton() {
+    if (state.rushLeft > 0) { emitEtherBurst(8, true); sfxRng(); return; }
+    if (state.rushCharge >= 100) {
+      state.rushCharge = 0;
+      state.rushLeft = state.act >= 4 ? 32 : 18;
+      emitEtherBurst(22, true);
+      sfxRng(); setExpr('cast', 2200);
+      spawnCustomer();
+      showToast('RNG SURGE // FUNCTIONS DRAWN FROM THE ETHER (x2.2)');
+      return;
+    }
+    if (state.rngPulseCd > 0) return;
+    state.rngPulseCd = 2.4;
+    state.rushCharge = Math.min(100, state.rushCharge + 7);
+    state.custSpawnTimer = Math.max(0.25, state.custSpawnTimer - 2.0);
+    emitEtherBurst(7, false);
+    sfxRng(); setExpr('cast', 480);
   }
 
-  let exprResetTimer = null;
-  function setExpr(key, tempMs = 0) {
-    const e = EXPRS[key] || EXPRS.smug;
-    matEyeL.map = e.L; matEyeR.map = e.R; matMouth.map = e.M;
-    matEyeL.needsUpdate = matEyeR.needsUpdate = matMouth.needsUpdate = true;
-    clearTimeout(exprResetTimer);
-    if (tempMs > 0) exprResetTimer = setTimeout(() => setExpr(state.expr, 0), tempMs);
-    else {
-      state.expr = key;
-      ['smug','happy','cast','coin'].forEach(k => { const b = document.getElementById(`btn-expr-${k}`); if (b) b.classList.toggle('active', k === key); });
+  // 4D Merchant enters quietly like a weird customer!
+  function arriveMerchantCustomer() {
+    if (state.merchantPhase !== 'away') return;
+    state.merchantPhase = 'waiting';
+    state.merchantZ = 3.8;
+    state.merchantX = 1.48;
+    state.merchantTimer = 32.0;
+    merchantCustomerGrp.visible = true;
+    merchantCustomerGrp.position.set(state.merchantX, 0.05, state.merchantZ);
+  }
+
+  // Clicking the weird 4D customer triggers the store-encompassing explosion + trade modal!
+  function explodeMerchantAndTrade() {
+    if (state.merchantPhase === 'away') return;
+    if (state.merchantPhase === 'waiting') {
+      state.merchantPhase = 'exploded';
+      merchantExplosionGrp.visible = true;
+      sfxMerchantExplode();
+      setExpr('coin', 2400);
+      emitEtherBurst(14, true);
     }
+    openMerchantModal('wares');
+  }
+
+  function closeMerchantAndDepart() {
+    merchantOverlay.classList.remove('open');
+    state.merchantPhase = 'away';
+    state.merchantTimer = 145.0 + Math.random() * 75.0;
+    setExpr(state.streak >= 4 ? 'happy' : 'smug', 0);
   }
 
   function checkActProgression() {
     for (let i = ACTS.length - 1; i > state.act; i--) {
       if (state.rep >= ACTS[i].repReq) {
         state.act = i;
-        playActCutsceneIfNew(i);
+        sfxUpgrade();
+        if (ACTS[i].toast) showToast(ACTS[i].toast);
         break;
       }
     }
   }
 
   // =========================================================================
-  // 11. BLUEPRINT TREE + CHARTER + 3D SHELF UPGRADE POPULATION
+  // 11. 4D MERCHANT UNIFIED MODAL (WARES + 220 BLUEPRINT + CHARTER)
   // =========================================================================
+  const merchantOverlay = document.getElementById('merchant-overlay');
+  function openMerchantModal(tab = 'wares') {
+    merchantOverlay.classList.add('open');
+    switchMerchantTab(tab);
+  }
+  function switchMerchantTab(tab) {
+    [['mtab-wares','pane-wares','wares'], ['mtab-tree','pane-tree','tree'], ['mtab-charter','pane-charter','charter']].forEach(([bid, pid, k]) => {
+      document.getElementById(bid).classList.toggle('active', k === tab);
+      document.getElementById(pid).classList.toggle('active', k === tab);
+    });
+    document.getElementById('mtab-tree').textContent = `BLUEPRINT (${countOwnedNodes()}/220)`;
+    if (tab === 'wares') renderWaresGrid();
+    else if (tab === 'tree') {
+      const vp = document.getElementById('tree-viewport');
+      panX = vp.clientWidth / 2 - CX * treeScale; panY = vp.clientHeight / 2 - CY * treeScale;
+      applyTreeTransform(); selectNode(selectedNodeId);
+    } else renderAscension();
+  }
+
   function buyNode(id, count = 1) {
     const n = NODE_MAP[id]; if (!n || !isUnlocked(n)) return false;
     let bought = 0; const target = count === 'max' ? n.maxLvl : count;
@@ -1604,12 +1676,27 @@
       state.coin -= c; state.lvls[id] = (state.lvls[id] || 0) + 1; bought++;
     }
     if (bought > 0) {
-      sfxUpgrade();
-      spawnPopup(`+SHELF: ${n.icon}`, new THREE.Vector3(0, 2.2, -2.5), '#5eead4');
-      syncShop3D(); refreshTreeUI(); renderQuickDock();
+      sfxUpgrade(); setExpr('coin', 900);
+      spawnPopup(`+${n.icon} UPGRADE`, new THREE.Vector3(0, 2.2, -2.5), '#7dd3c8');
+      syncShop3D(); renderWaresGrid(); refreshTreeUI(); drawFloorLedger();
+      document.getElementById('mtab-tree').textContent = `BLUEPRINT (${countOwnedNodes()}/220)`;
       return true;
     }
     return false;
+  }
+
+  function renderWaresGrid() {
+    document.getElementById('wares-coin-lbl').textContent = `${fmt(state.coin)} CR AVAILABLE`;
+    const grid = document.getElementById('wares-grid');
+    const cands = NODES.filter(n => isUnlocked(n) && (state.lvls[n.id] || 0) < n.maxLvl)
+      .sort((a, b) => nodeCost(a) - nodeCost(b)).slice(0, 12);
+    grid.innerHTML = cands.map(n => {
+      const cost = nodeCost(n), lvl = state.lvls[n.id] || 0, cant = state.coin < cost;
+      return `<div class="upg-row ${cant ? 'cant' : ''}" data-nid="${n.id}">
+        <div class="upg-left"><div class="upg-name">[${n.icon}] ${n.name} (${lvl}/${n.maxLvl})</div><div class="upg-eff">+${n.val} ${n.eff.toUpperCase()}</div></div>
+        <div class="upg-cost">${fmt(cost)} CR</div></div>`;
+    }).join('');
+    grid.querySelectorAll('.upg-row').forEach(el => el.addEventListener('click', () => buyNode(el.dataset.nid, state.buyMode)));
   }
 
   let selectedNodeId = 'planter_0', panX = -1500, panY = -1650, treeScale = 0.65;
@@ -1643,10 +1730,10 @@
   function selectNode(id) {
     selectedNodeId = id; const n = NODE_MAP[id]; if (!n) return;
     const lvl = state.lvls[id] || 0, cost = nodeCost(n);
-    document.getElementById('insp-text').textContent = `${n.name} [LV ${lvl}/${n.maxLvl}] · +${n.val} ${n.eff.toUpperCase()} · COST ${fmt(cost)} ◈`;
+    document.getElementById('insp-text').textContent = `${n.name} [LV ${lvl}/${n.maxLvl}] +${n.val} ${n.eff.toUpperCase()} // ${fmt(cost)} CR`;
     const btn = document.getElementById('btn-insp-buy');
     btn.disabled = !isUnlocked(n) || lvl >= n.maxLvl || state.coin < cost;
-    btn.textContent = lvl >= n.maxLvl ? 'MAXED' : `BUY (${fmt(cost)} ◈)`;
+    btn.textContent = lvl >= n.maxLvl ? 'MAXED' : `BUY (${fmt(cost)} CR)`;
     refreshTreeUI();
   }
   function refreshTreeUI() {
@@ -1661,160 +1748,77 @@
   function renderAscension() {
     const body = document.getElementById('asc-body'), pend = pendingSeals();
     if (ascTab === 'reset') {
-      body.innerHTML = `<div style="font-family:var(--pix);font-size:12px;line-height:1.8;color:var(--bone)">
-        <div>CURRENT SEALS: <span style="color:var(--gold)">☽ ${fmt(state.seals)}</span> (+${Math.round(state.seals * 25)}% SHOP VALUE)</div>
-        <div>PENDING ON MIDNIGHT RESET: <span style="color:var(--mint)">+${fmt(pend)} ☽</span> (REQUIRES 1.5K RUN ◈)</div>
-        <div style="margin-top:12px"><button class="big-act gold" id="btn-do-reset" ${pend <= 0 ? 'disabled' : ''}>EXECUTE MIDNIGHT RESET (+${fmt(pend)} ☽)</button></div>
+      body.innerHTML = `<div style="font-size:11px;line-height:2;color:var(--bone)">
+        <div>CURRENT SEALS: <span style="color:var(--gold)">${fmt(state.seals)}</span> (+${Math.round(state.seals * 20)}% SHOP VALUE)</div>
+        <div>PENDING ON MIDNIGHT RESET: <span style="color:var(--mint)">+${fmt(pend)} SEALS</span> (REQUIRES 15K RUN CR)</div>
+        <div style="margin-top:12px"><button class="chip-btn gold" style="padding:10px 16px" id="btn-do-reset" ${pend <= 0 ? 'disabled' : ''}>EXECUTE MIDNIGHT RESET (+${fmt(pend)} SEALS)</button></div>
       </div>`;
       const btn = document.getElementById('btn-do-reset');
       if (btn) btn.addEventListener('click', () => {
         if (pend <= 0) return;
         state.seals += pend; state.coin = 0; state.runCoin = 0; state.rep = 0; state.act = 0;
-        state.reagents = 6; state.stock = { elixir: 2, charm: 0, relic: 0 }; state.hqStock = { elixir: 0, charm: 0, relic: 0 };
-        state.lvls = {}; state.streak = 0; state.temp = hasRelic('r_hot') ? 65 : 25;
+        state.reagents = 4; state.stock = { elixir: 1, charm: 0, relic: 0 }; state.hqStock = { elixir: 0, charm: 0, relic: 0 };
+        state.lvls = {}; state.streak = 0; state.temp = hasRelic('r_hot') ? 65 : 22;
         state.customers.forEach(c => removeCustomerMesh(c.id)); state.customers = [];
-        syncShop3D(); renderAscension(); renderQuickDock();
-        showToast(`MIDNIGHT RESET COMPLETE · +${fmt(pend)} ☽ SEALS`);
+        syncShop3D(); renderAscension(); renderWaresGrid(); drawFloorLedger();
+        showToast(`MIDNIGHT RESET COMPLETE // +${fmt(pend)} SEALS`);
       });
     } else if (ascTab === 'perks') {
       body.innerHTML = `<div class="charter-grid">${PERKS.map(p => `<div class="charter-card ${state.perks[p.id] ? 'owned' : ''}" data-perk="${p.id}">
         <div class="c-title">${p.name}</div><div class="c-eff">+${Math.round(p.amt * 100)}% ${p.kind.toUpperCase()}</div>
-        <div class="c-cost">${state.perks[p.id] ? 'OWNED' : `COST: ${fmt(p.cost)} ☽`}</div></div>`).join('')}</div>`;
+        <div class="c-cost">${state.perks[p.id] ? 'OWNED' : `${fmt(p.cost)} SEALS`}</div></div>`).join('')}</div>`;
       body.querySelectorAll('[data-perk]').forEach(el => el.addEventListener('click', () => {
         const p = PERKS.find(x => x.id === el.dataset.perk);
         if (!p || state.perks[p.id] || state.seals < p.cost) return;
-        state.seals -= p.cost; state.perks[p.id] = 1; sfxUpgrade(); renderAscension();
+        state.seals -= p.cost; state.perks[p.id] = 1; sfxUpgrade(); renderAscension(); drawFloorLedger();
       }));
     } else {
       body.innerHTML = `<div class="charter-grid">${RELICS.map(r => `<div class="charter-card ${state.relics[r.id] ? 'owned' : ''}" data-relic="${r.id}">
         <div class="c-title">${r.name}</div><div class="c-eff">${r.eff}</div>
-        <div class="c-cost">${state.relics[r.id] ? 'OWNED' : `COST: ${r.cost} ☽`}</div></div>`).join('')}</div>`;
+        <div class="c-cost">${state.relics[r.id] ? 'OWNED' : `${r.cost} SEALS`}</div></div>`).join('')}</div>`;
       body.querySelectorAll('[data-relic]').forEach(el => el.addEventListener('click', () => {
         const r = RELICS.find(x => x.id === el.dataset.relic);
         if (!r || state.relics[r.id] || state.seals < r.cost) return;
-        state.seals -= r.cost; state.relics[r.id] = 1; sfxUpgrade(); renderAscension();
+        state.seals -= r.cost; state.relics[r.id] = 1; sfxUpgrade(); renderAscension(); drawFloorLedger();
       }));
     }
   }
 
   function syncShop3D() {
-    // Consumable bottles/charms/relics on shelves
     ['elixir', 'charm', 'relic'].forEach(k => {
       const cnt = state.stock[k] || 0;
       shelfStockMeshes[k].forEach((m, i) => { m.visible = i < cnt; });
     });
-    // Purchased shop upgrades visibly populate the 34 shelf & counter display slots!
     const totalLvls = totalUpgradeLevels();
     shelfUpgradeCurios.forEach((m, i) => { m.visible = i < totalLvls; });
-    // Void Cat appears when any familiar node is owned
     voidCat.visible = sumBranch('familiars') > 0;
-    // Outer wireframe shop matrix orbs populate once shelves fill up
     const owned = countOwnedNodes();
     const outerVis = Math.max(0, Math.min(shopUpgradeProps.length, Math.floor((totalLvls - 6) / 2)));
     shopUpgradeProps.forEach((p, i) => { p.visible = i < outerVis || (owned > 15 && i < owned - 15); });
   }
 
   // =========================================================================
-  // 12. HUD & DOCK RENDERING
-  // =========================================================================
-  function renderQuickDock() {
-    const dock = document.getElementById('upgrades-dock');
-    const cands = NODES.filter(n => isUnlocked(n) && (state.lvls[n.id] || 0) < n.maxLvl)
-      .sort((a, b) => nodeCost(a) - nodeCost(b)).slice(0, 4);
-    dock.innerHTML = cands.map(n => {
-      const cost = nodeCost(n), lvl = state.lvls[n.id] || 0, cant = state.coin < cost;
-      return `<div class="upg-row ${cant ? 'cant' : ''}" data-nid="${n.id}">
-        <div class="upg-left"><div class="upg-name">${n.icon} ${n.name} (${lvl}/${n.maxLvl})</div><div class="upg-eff">+${n.val} ${n.eff.toUpperCase()}</div></div>
-        <div class="upg-cost">${fmt(cost)} ◈</div></div>`;
-    }).join('');
-    dock.querySelectorAll('.upg-row').forEach(el => el.addEventListener('click', () => buyNode(el.dataset.nid, state.buyMode)));
-  }
-
-  function renderQueue() {
-    const maxQ = getMaxQueue();
-    document.getElementById('queue-head').textContent = `FUNCTION QUEUE (${state.customers.length}/${maxQ})`;
-    const wrap = document.getElementById('queue-cards');
-    wrap.innerHTML = state.customers.map(c => {
-      const icon = c.want === 'elixir' ? '🧪 ELIXIR' : (c.want === 'charm' ? '✦ CHARM' : '◆ RELIC');
-      const ready = (state.stock[c.want] || 0) > 0;
-      const pct = Math.max(0, Math.min(100, (c.patience / c.maxPat) * 100));
-      const est = Math.round(getItemValue(c.want, (state.hqStock[c.want] || 0) > 0) * getStreakMult() * (c.vip ? (hasRelic('r_vip') ? 4 : 2.5) : 1));
-      return `<div class="q-card ${c.vip ? 'vip' : ''} ${ready ? 'ready' : ''}" data-cid="${c.id}">
-        <div class="q-top"><span class="q-fn">${c.fn.glyph}</span><span class="q-payout">+${fmt(est)} ◈</span></div>
-        <div class="q-order"><span>${icon}</span><span style="font-size:10px;color:${ready ? '#5eead4' : '#ff5c82'}">${ready ? '[SERVE]' : '[BREW]'}</span></div>
-        <div class="q-pat"><div class="q-pat-bar ${pct < 30 ? 'low' : ''}" style="width:${pct.toFixed(0)}%"></div></div>
-      </div>`;
-    }).join('');
-    wrap.querySelectorAll('.q-card').forEach(el => el.addEventListener('click', () => serveCustomerById(Number(el.dataset.cid), true)));
-  }
-
-  let lastHudTick = 0;
-  function renderHUD() {
-    const caps = getCaps();
-    document.getElementById('act-label').textContent = ACTS[state.act].name;
-    document.getElementById('rep-display').textContent = `★ REP ${fmt(state.rep)}`;
-    const sealEl = document.getElementById('seal-display');
-    sealEl.classList.toggle('hidden', state.seals <= 0 && state.act < 3);
-    sealEl.textContent = `☽ SEALS ${fmt(state.seals)}`;
-    document.getElementById('btn-open-asc').classList.toggle('hidden', state.act < 3 && state.seals <= 0);
-
-    document.getElementById('coin-val').textContent = `${fmt(state.coin)} ◈`;
-    document.getElementById('rate-text').textContent = `+${fmt(state.coinPerSecSmooth)} ◈/s`;
-    const stEl = document.getElementById('streak-badge');
-    stEl.textContent = `STREAK ×${getStreakMult().toFixed(2)}`; stEl.classList.toggle('hot', state.streak >= 5);
-    const owned = countOwnedNodes();
-    document.getElementById('nodes-stat').textContent = `SHELF ${owned}/220`;
-    document.getElementById('btn-open-tree').textContent = `▦ BLUEPRINT (${owned}/220)`;
-
-    document.getElementById('stk-reag').textContent = `♣ ${Math.floor(state.reagents)}/${caps.reagents}`;
-    document.getElementById('stk-elix').textContent = `🧪 ${state.stock.elixir}/${caps.elixir}`;
-    const cEl = document.getElementById('stk-chrm'); cEl.classList.toggle('hidden', !isRecipeUnlocked('charm')); cEl.textContent = `✦ ${state.stock.charm}/${caps.charm}`;
-    const rEl = document.getElementById('stk-relc'); rEl.classList.toggle('hidden', !isRecipeUnlocked('relic')); rEl.textContent = `◆ ${state.stock.relic}/${caps.relic}`;
-
-    document.getElementById('temp-lbl').textContent = `${Math.round(state.temp)}%${inSweetSpot() ? ' ★HQ' : ''}`;
-    document.getElementById('temp-fill').style.width = `${state.temp.toFixed(1)}%`;
-    document.getElementById('rush-lbl').textContent = state.rushLeft > 0 ? `${Math.ceil(state.rushLeft)}s` : `${Math.round(state.rushCharge)}%`;
-    document.getElementById('rush-fill').style.width = `${(state.rushLeft > 0 ? (state.rushLeft / (state.act >= 4 ? 28 : 14)) * 100 : state.rushCharge).toFixed(1)}%`;
-
-    document.getElementById('btn-rec-charm').disabled = !isRecipeUnlocked('charm');
-    document.getElementById('btn-rec-relic').disabled = !isRecipeUnlocked('relic');
-    const recIcon = state.activeRecipe === 'elixir' ? '🧪' : (state.activeRecipe === 'charm' ? '✦' : '◆');
-    document.getElementById('btn-brew').textContent = `BREW ${recIcon}`;
-
-    const rushBtn = document.getElementById('btn-rush');
-    rushBtn.disabled = state.rushCharge < 100 || state.rushLeft > 0;
-    rushBtn.classList.toggle('rush-ready', state.rushCharge >= 100 && state.rushLeft <= 0);
-    rushBtn.textContent = state.rushLeft > 0 ? `RUSH ${Math.ceil(state.rushLeft)}s` : (state.rushCharge >= 100 ? '⚡ RUSH READY' : `RUSH (${Math.round(state.rushCharge)}%)`);
-
-    renderQueue(); renderQuickDock(); syncShop3D();
-  }
-
-  // =========================================================================
-  // 13. OPENING SCREEN, INPUT, RAYCASTING & CONTROLS
+  // 12. INPUT, RAYCASTING & CONTEXTUAL 3D TEXT + MESH HIGHLIGHTS
   // =========================================================================
   const titleScreen = document.getElementById('title-screen');
   function enterShop() {
     if (state.started) return;
     state.started = true;
     titleScreen.classList.add('gone');
-    setTimeout(() => titleScreen.classList.add('hidden'), 360);
+    setTimeout(() => titleScreen.classList.add('hidden'), 380);
     sfxUpgrade();
-    // Play Act I intro cutscene the first time
-    playActCutsceneIfNew(0);
+    drawFloorLedger();
   }
   document.getElementById('btn-enter-shop').addEventListener('click', enterShop);
 
   const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
-  const hoverTag = document.getElementById('hover-tag');
-  let dragging = false, dragMoved = false, lastX = 0;
+  let dragging = false, dragMoved = false, lastX = 0, hoveredKind = null;
 
   stage.addEventListener('pointerdown', (e) => { dragging = true; dragMoved = false; lastX = e.clientX; });
   window.addEventListener('pointerup', () => { dragging = false; });
   stage.addEventListener('pointermove', (e) => {
     if (!state.started) return;
-    const beat = getActiveBeat();
-    if (activeCutscene && (!beat || !beat.requireAction)) return;
-    if (dragging && !activeCutscene) {
+    if (dragging) {
       const dx = e.clientX - lastX; lastX = e.clientX;
       if (Math.abs(dx) > 2) dragMoved = true;
       camAngle -= dx * 0.0065; targetCamAngle = camAngle; updateCamera(); return;
@@ -1822,50 +1826,39 @@
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(interactables, false);
-    hoverTag.style.display = 'none';
-    stage.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+    const activeHits = interactables.filter(m => m.userData.kind !== 'merchant' || state.merchantPhase !== 'away');
+    const hits = raycaster.intersectObjects(activeHits, false);
+    hoveredKind = hits.length > 0 ? hits[0].object.userData.kind : null;
+    stage.style.cursor = hoveredKind ? 'pointer' : 'grab';
   });
   stage.addEventListener('click', (e) => {
     if (dragMoved || !state.started) return;
-    const beat = getActiveBeat();
-    if (activeCutscene && (!beat || !beat.requireAction)) return;
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(interactables, false);
+    const activeHits = interactables.filter(m => m.userData.kind !== 'merchant' || state.merchantPhase !== 'away');
+    const hits = raycaster.intersectObjects(activeHits, false);
     if (hits.length === 0) return;
     const d = hits[0].object.userData;
-    if (beat && beat.requireAction) {
-      const mapped = d.kind === 'customer' ? 'serve' : d.kind;
-      if (mapped !== beat.requireAction) return;
-    }
     if (d.kind === 'harvest') doHarvest(true);
     else if (d.kind === 'brew') doBrew(true);
     else if (d.kind === 'serve') serveNextReady(true);
     else if (d.kind === 'customer') serveCustomerById(d.extra, true);
-    renderHUD();
+    else if (d.kind === 'rng') pressRngButton();
+    else if (d.kind === 'merchant') explodeMerchantAndTrade();
+    syncShop3D();
+    drawFloorLedger();
+  });
+  stage.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (state.started && hoveredKind === 'brew') cycleRecipe();
   });
   stage.addEventListener('wheel', (e) => {
-    if (activeCutscene) return;
     camZoom = Math.max(0.72, Math.min(1.55, camZoom - e.deltaY * 0.0007));
     targetCamZoom = camZoom; updateCamera();
   }, { passive: true });
 
-  document.getElementById('btn-harvest').addEventListener('click', () => { doHarvest(true); renderHUD(); });
-  document.getElementById('btn-brew').addEventListener('click', () => { doBrew(true); renderHUD(); });
-  document.getElementById('btn-serve').addEventListener('click', () => { serveNextReady(true); renderHUD(); });
-  document.getElementById('btn-rush').addEventListener('click', () => { triggerRushHour(); renderHUD(); });
-
-  ['elixir','charm','relic'].forEach(r => {
-    document.getElementById(`btn-rec-${r}`).addEventListener('click', () => {
-      if (!isRecipeUnlocked(r)) return;
-      state.activeRecipe = r;
-      ['elixir','charm','relic'].forEach(k => document.getElementById(`btn-rec-${k}`).classList.toggle('active', k === r));
-      renderHUD();
-    });
-  });
-
+  // Utility chips
   document.getElementById('btn-cam-iso').addEventListener('click', () => {
     state.camMode = 'iso'; camAngle = Math.PI * 0.25; targetCamAngle = camAngle; updateCamera();
     document.getElementById('btn-cam-iso').classList.add('active'); document.getElementById('btn-cam-turn').classList.remove('active');
@@ -1875,36 +1868,32 @@
     document.getElementById('btn-cam-turn').classList.add('active'); document.getElementById('btn-cam-iso').classList.remove('active');
   });
   document.getElementById('btn-psx').addEventListener('click', (e) => {
-    state.psxSnap = !state.psxSnap; psxUniformsShared.uSnap.value = state.psxSnap ? 180.0 : 0.0;
-    e.target.textContent = state.psxSnap ? 'PSX: ON' : 'PSX: OFF'; e.target.classList.toggle('active', state.psxSnap);
+    state.psxSnap = !state.psxSnap; psxUniformsShared.uSnap.value = state.psxSnap ? 420.0 : 0.0;
+    resizeRenderer(); e.target.classList.toggle('active', state.psxSnap);
   });
   document.getElementById('btn-crt').addEventListener('click', (e) => {
     state.crtOn = !state.crtOn; document.getElementById('crt-overlay').classList.toggle('off', !state.crtOn);
-    e.target.textContent = state.crtOn ? 'CRT: ON' : 'CRT: OFF'; e.target.classList.toggle('active', state.crtOn);
+    e.target.classList.toggle('active', state.crtOn);
   });
   document.getElementById('btn-mute').addEventListener('click', (e) => {
-    state.muted = !state.muted; e.target.textContent = state.muted ? 'SFX: OFF' : 'SFX: ON';
+    state.muted = !state.muted; e.target.textContent = state.muted ? 'MUTE' : 'SFX';
   });
-  ['smug','happy','cast','coin'].forEach(k => document.getElementById(`btn-expr-${k}`).addEventListener('click', () => setExpr(k, 0)));
+
+  // Merchant modal controls
+  document.getElementById('mtab-wares').addEventListener('click', () => switchMerchantTab('wares'));
+  document.getElementById('mtab-tree').addEventListener('click', () => switchMerchantTab('tree'));
+  document.getElementById('mtab-charter').addEventListener('click', () => switchMerchantTab('charter'));
+  document.getElementById('btn-close-merchant').addEventListener('click', closeMerchantAndDepart);
   [['btn-buy-1', 1], ['btn-buy-5', 5], ['btn-buy-max', 'max']].forEach(([id, val]) => {
     document.getElementById(id).addEventListener('click', () => {
       state.buyMode = val;
       ['btn-buy-1','btn-buy-5','btn-buy-max'].forEach(b => document.getElementById(b).classList.toggle('active', b === id));
     });
   });
-
-  const treeOverlay = document.getElementById('tree-overlay');
-  document.getElementById('btn-open-tree').addEventListener('click', () => {
-    treeOverlay.classList.add('open');
-    const vp = document.getElementById('tree-viewport');
-    panX = vp.clientWidth / 2 - CX * treeScale; panY = vp.clientHeight / 2 - CY * treeScale;
-    applyTreeTransform(); selectNode(selectedNodeId);
-  });
-  document.getElementById('btn-close-tree').addEventListener('click', () => treeOverlay.classList.remove('open'));
-  document.getElementById('btn-insp-buy').addEventListener('click', () => { buyNode(selectedNodeId, 1); selectNode(selectedNodeId); renderHUD(); });
+  document.getElementById('btn-insp-buy').addEventListener('click', () => { buyNode(selectedNodeId, 1); selectNode(selectedNodeId); });
   document.getElementById('btn-tree-buy-next').addEventListener('click', () => {
     const next = NODES.filter(n => isUnlocked(n) && (state.lvls[n.id] || 0) < n.maxLvl && state.coin >= nodeCost(n)).sort((a, b) => nodeCost(a) - nodeCost(b))[0];
-    if (next) { buyNode(next.id, 1); selectNode(next.id); renderHUD(); }
+    if (next) { buyNode(next.id, 1); selectNode(next.id); }
   });
   document.getElementById('btn-zoom-in').addEventListener('click', () => { treeScale = Math.min(1.4, treeScale * 1.2); applyTreeTransform(); });
   document.getElementById('btn-zoom-out').addEventListener('click', () => { treeScale = Math.max(0.22, treeScale / 1.2); applyTreeTransform(); });
@@ -1912,16 +1901,12 @@
     const vp = document.getElementById('tree-viewport');
     treeScale = 0.28; panX = vp.clientWidth / 2 - CX * treeScale; panY = vp.clientHeight / 2 - CY * treeScale; applyTreeTransform();
   });
-
   const treeVp = document.getElementById('tree-viewport');
   let tDrag = false, tx0 = 0, ty0 = 0;
   treeVp.addEventListener('pointerdown', (e) => { tDrag = true; tx0 = e.clientX - panX; ty0 = e.clientY - panY; });
   window.addEventListener('pointermove', (e) => { if (tDrag) { panX = e.clientX - tx0; panY = e.clientY - ty0; applyTreeTransform(); } });
   window.addEventListener('pointerup', () => { tDrag = false; });
 
-  const ascOverlay = document.getElementById('asc-overlay');
-  document.getElementById('btn-open-asc').addEventListener('click', () => { ascOverlay.classList.add('open'); renderAscension(); });
-  document.getElementById('btn-close-asc').addEventListener('click', () => ascOverlay.classList.remove('open'));
   [['tab-asc-reset','reset'], ['tab-asc-perks','perks'], ['tab-asc-relics','relics']].forEach(([id, key]) => {
     document.getElementById(id).addEventListener('click', () => {
       ascTab = key;
@@ -1935,159 +1920,256 @@
       if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); enterShop(); }
       return;
     }
-    if (activeCutscene) {
-      const beat = getActiveBeat();
-      if (e.code === 'Escape') { e.preventDefault(); endCutscene(); return; }
-      if (beat && beat.requireAction) {
-        if (beat.requireAction === 'harvest' && (e.key === '1' || e.key === 'h' || e.key === 'H')) { doHarvest(true); renderHUD(); }
-        else if (beat.requireAction === 'brew' && (e.key === '2' || e.key === 'b' || e.key === 'B')) { doBrew(true); renderHUD(); }
-        else if (beat.requireAction === 'serve' && e.code === 'Space') { e.preventDefault(); serveNextReady(true); renderHUD(); }
-        return;
-      }
-      if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); advanceCutscene(); }
-      return;
-    }
-    if (e.code === 'Space') { e.preventDefault(); serveNextReady(true); renderHUD(); }
-    else if (e.key === '1' || e.key === 'h' || e.key === 'H') { doHarvest(true); renderHUD(); }
-    else if (e.key === '2' || e.key === 'b' || e.key === 'B') { doBrew(true); renderHUD(); }
-    else if (e.key === 'r' || e.key === 'R') { triggerRushHour(); renderHUD(); }
+    if (e.code === 'Escape' && merchantOverlay.classList.contains('open')) { closeMerchantAndDepart(); return; }
+    if (merchantOverlay.classList.contains('open')) return;
+    if (e.code === 'Space') { e.preventDefault(); serveNextReady(true); syncShop3D(); drawFloorLedger(); }
+    else if (e.key === '1' || e.key === 'h' || e.key === 'H') { doHarvest(true); syncShop3D(); drawFloorLedger(); }
+    else if (e.key === '2' || e.key === 'b' || e.key === 'B') { doBrew(true); syncShop3D(); drawFloorLedger(); }
+    else if (e.key === 'q' || e.key === 'Q') { cycleRecipe(); }
+    else if (e.key === 'r' || e.key === 'R') { pressRngButton(); drawFloorLedger(); }
   });
-
-  window.addEventListener('resize', () => { renderer.setSize(window.innerWidth, window.innerHeight); updateCamera(); });
+  window.addEventListener('resize', resizeRenderer);
 
   // =========================================================================
-  // 14. MAIN SIMULATION & RENDER LOOP
+  // 13. MAIN SIMULATION & RENDER LOOP
   // =========================================================================
   buildTreeOnce();
   spawnCustomer();
   syncShop3D();
-  renderHUD();
+  drawFloorLedger();
 
-  let prev = performance.now(), saveAcc = 0;
+  let prev = performance.now(), lastLedgerTick = 0, saveAcc = 0, surgeEmitAcc = 0;
 
   function animate(now) {
-    requestAnimationFrame(animate);
+    if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { allPixelRedraws.forEach(fn => fn()); });
+  }
+  requestAnimationFrame(animate);
     const dt = Math.min(0.1, (now - prev) / 1000);
     prev = now;
-    psxUniformsShared.uTime.value = now * 0.001;
+    const tSec = now * 0.001;
+    psxUniformsShared.uTime.value = tSec;
 
-    // Smooth camera choreography during cutscenes
-    if (activeCutscene) {
-      camAngle += (targetCamAngle - camAngle) * Math.min(1, dt * 5.0);
-      camZoom += (targetCamZoom - camZoom) * Math.min(1, dt * 5.0);
-      camLook.lerp(targetCamLook, Math.min(1, dt * 5.0));
-      updateCamera();
-    } else {
-      if (camLook.distanceToSquared(DEFAULT_LOOK) > 0.0005 || Math.abs(camZoom - targetCamZoom) > 0.005) {
-        camLook.lerp(DEFAULT_LOOK, Math.min(1, dt * 5.0));
-        camZoom += (targetCamZoom - camZoom) * Math.min(1, dt * 5.0);
-        updateCamera();
-      }
-      if (state.camMode === 'turn' && !dragging) {
-        camAngle += dt * 0.25; targetCamAngle = camAngle; updateCamera();
-      }
-    }
-    if (tutBeacon.visible) {
-      const pulse = 1.0 + Math.sin(now * 0.008) * 0.14;
-      tutRing.scale.setScalar(pulse);
-      tutArrow.position.y = 1.35 + Math.sin(now * 0.008) * 0.22;
-      tutArrow.rotation.y += dt * 3.0;
+    if (state.camMode === 'turn' && !dragging) {
+      camAngle += dt * 0.22; targetCamAngle = camAngle; updateCamera();
     }
 
-    // Pause customer patience decay during title screen or act cutscenes so player is never rushed!
-    if (state.started && !activeCutscene) {
+    if (state.started) {
       const caps = getCaps();
       state.reagents = Math.min(caps.reagents, state.reagents + getPassiveReagRate() * dt);
-      state.temp = Math.max(hasRelic('r_hot') ? 65 : 18, state.temp - 4.2 * dt);
-      if (state.rushLeft > 0) state.rushLeft = Math.max(0, state.rushLeft - dt);
+      state.temp = Math.max(hasRelic('r_hot') ? 65 : 18, state.temp - 3.4 * dt);
+      if (state.rngPulseCd > 0) state.rngPulseCd = Math.max(0, state.rngPulseCd - dt);
+      if (state.rushLeft > 0) {
+        state.rushLeft = Math.max(0, state.rushLeft - dt);
+        surgeEmitAcc += dt;
+        if (surgeEmitAcc >= 0.36) { surgeEmitAcc = 0; emitEtherBurst(4, true); }
+      }
 
       const fam = sumBranch('familiars');
       if (fam > 0) {
-        state.autoBrewAcc += dt * (0.35 + fam * 0.14) * (1 + sumPerk('brewSpeed')) * (state.rushLeft > 0 ? 2 : 1);
+        state.autoBrewAcc += dt * (0.18 + fam * 0.09) * (1 + sumPerk('brewSpeed')) * (state.rushLeft > 0 ? 1.6 : 1);
         if (state.autoBrewAcc >= 1) { state.autoBrewAcc -= 1; doBrew(false); }
-        state.autoServeAcc += dt * (0.35 + fam * 0.12) * (hasRelic('r_cat') ? 2.0 : 1.0) * (state.rushLeft > 0 ? 2 : 1);
+        state.autoServeAcc += dt * (0.18 + fam * 0.08) * (hasRelic('r_cat') ? 2.0 : 1.0) * (state.rushLeft > 0 ? 1.6 : 1);
         if (state.autoServeAcc >= 1) { state.autoServeAcc -= 1; serveNextReady(false); }
       }
 
-      const flowRate = (1 + sumBranch('signage') * 0.08) * (state.rushLeft > 0 ? 2.1 : 1.0);
+      const flowRate = (1 + sumBranch('signage') * 0.055) * (state.rushLeft > 0 ? 1.75 : 1.0);
       state.custSpawnTimer -= dt * flowRate;
       if (state.custSpawnTimer <= 0) {
         spawnCustomer();
-        state.custSpawnTimer = Math.max(1.4, 4.6 - state.act * 0.55);
+        state.custSpawnTimer = Math.max(2.4, 7.2 - state.act * 0.85);
       }
       for (let i = state.customers.length - 1; i >= 0; i--) {
         const c = state.customers[i];
-        c.patience -= dt;
+        if (state.tutStep >= 3) c.patience -= dt;
         if (c.z > 1.75) c.z = Math.max(1.75, c.z - dt * 2.8);
         if (c.patience <= 0) {
           state.streak = 0; removeCustomerMesh(c.id); state.customers.splice(i, 1);
-          showToast(`${c.fn.glyph} DECOHERED — STREAK RESET`);
+          showToast(`${c.fn.glyph} DECOHERED`);
+        }
+      }
+
+      // 4D Merchant rotating arrival & patient waiting at counter
+      if (state.tutStep >= 3 && state.merchantPhase !== 'exploded') {
+        state.merchantTimer -= dt;
+        if (state.merchantTimer <= 0) {
+          if (state.merchantPhase === 'away') arriveMerchantCustomer();
+          else if (state.merchantPhase === 'waiting') {
+            state.merchantPhase = 'away';
+            state.merchantTimer = 145.0 + Math.random() * 75.0;
+          }
         }
       }
     }
 
-    // Animate quantum function customers
+    // 4D Merchant animation: sits like a weird customer -> explodes ONLY when clicked!
+    if (state.merchantPhase === 'waiting' || state.merchantPhase === 'exploded') {
+      merchantCustomerGrp.visible = true;
+      if (state.merchantZ > 1.78) state.merchantZ = Math.max(1.78, state.merchantZ - dt * 2.1);
+      merchantCustomerGrp.position.set(state.merchantX, 0.05, state.merchantZ);
+      // Uncanny subtle twitch while sitting quietly at the counter
+      merchCore.rotation.y = tSec * 1.4;
+      merchCore.rotation.x = tSec * 0.9 + Math.sin(tSec * 7.0) * 0.08;
+      updateTesseract(tSec, state.merchantPhase === 'exploded' ? 0.95 : 0.42);
+      merchMiniDollars.forEach((d, i) => {
+        const a = d.ang + tSec * 1.6;
+        d.sp.position.set(Math.cos(a) * 0.68, 1.05 + Math.sin(tSec * 3.0 + i) * 0.22, Math.sin(a) * 0.68);
+      });
+      lblMerch3D.visible = (hoveredKind === 'merchant' || state.merchantPhase === 'waiting');
+      lblMerch3D.userData.setText(hoveredKind === 'merchant' ? '$ TRADE $' : '$ ??? $', '#fde047');
+      lblMerch3D.position.set(state.merchantX, 2.38 + Math.sin(tSec * 4.0) * 0.08, state.merchantZ);
+    } else {
+      merchantCustomerGrp.visible = false;
+      lblMerch3D.visible = false;
+    }
+
+    const targetExp = state.merchantPhase === 'exploded' ? 1.0 : 0.0;
+    state.merchantExplodeBlend += (targetExp - state.merchantExplodeBlend) * Math.min(1, dt * 4.5);
+    psxUniformsShared.uMerchant.value = state.merchantExplodeBlend;
+    if (state.merchantExplodeBlend > 0.01) {
+      merchantExplosionGrp.visible = true;
+      storeCage.scale.setScalar(0.12 + state.merchantExplodeBlend * 0.88);
+      storeCage.rotation.y = Math.sin(tSec * 0.35) * 0.08;
+      merchOrbitDollars.forEach((d, i) => {
+        const a = d.ang + tSec * 0.65;
+        const rad = d.rad * state.merchantExplodeBlend;
+        d.sp.position.set(Math.cos(a) * rad, d.baseY + Math.sin(tSec * 2.2 + i) * 0.2, Math.sin(a) * rad);
+        d.sp.material.opacity = state.merchantExplodeBlend;
+      });
+    } else {
+      merchantExplosionGrp.visible = false;
+    }
+
+    // Contextual No-Panel 3D Text + Smart Mesh Highlighting
+    const lowIngredients = state.reagents < getRecipeCost(state.activeRecipe);
+    const readyCust = state.customers.find(c => (state.stock[c.want] || 0) > 0);
+    const needBrew = !lowIngredients && state.customers.length > 0 && !readyCust;
+
+    const showHarvest = state.started && (state.tutStep === 0 || lowIngredients || hoveredKind === 'harvest');
+    const showBrew    = state.started && (state.tutStep === 1 || needBrew || inSweetSpot() || hoveredKind === 'brew');
+    const showServe   = state.started && (state.tutStep === 2 || !!readyCust || hoveredKind === 'serve' || hoveredKind === 'customer');
+    const showRng     = state.started && (state.rushCharge >= 100 || state.rushLeft > 0 || hoveredKind === 'rng');
+
+    lblHarvest3D.visible = showHarvest;
+    lblHarvest3D.position.y = 2.28 + Math.sin(tSec * 4.5) * 0.08;
+    lblHarvest3D.userData.setText(state.tutStep === 0 ? '> HARVEST <' : 'HARVEST', lowIngredients || state.tutStep === 0 ? '#fde047' : '#a7f3d0');
+
+    lblBrew3D.visible = showBrew;
+    lblBrew3D.position.y = 2.58 + Math.sin(tSec * 4.2 + 1) * 0.08;
+    lblBrew3D.userData.setText(state.tutStep === 1 ? '> BREW <' : (inSweetSpot() ? 'BREW [HQ]' : 'BREW'), inSweetSpot() || state.tutStep === 1 ? '#fde047' : '#ffe09c');
+
+    lblServe3D.visible = showServe;
+    lblServe3D.position.y = 2.70 + Math.sin(tSec * 4.2 + 2) * 0.08;
+    lblServe3D.userData.setText(state.tutStep === 2 ? '> SERVE <' : 'SERVE', state.tutStep === 2 ? '#fde047' : '#9eeae2');
+
+    lblRng3D.visible = showRng;
+    lblRng3D.position.y = 2.48 + Math.sin(tSec * 5.0) * 0.07;
+    lblRng3D.userData.setText(state.rushLeft > 0 ? `SURGE ${Math.ceil(state.rushLeft)}s` : (state.rushCharge >= 100 ? 'RNG READY' : `RNG ${Math.round(state.rushCharge)}%`), (state.rushCharge >= 100 || state.rushLeft > 0) ? '#fde047' : '#c7d2fe');
+
+    const pulse = 0.55 + Math.sin(tSec * 6.0) * 0.25;
+    const hGlow = (state.tutStep === 0 || lowIngredients || hoveredKind === 'harvest') ? pulse : 0.0;
+    const bGlow = (state.tutStep === 1 || needBrew || hoveredKind === 'brew') ? pulse : 0.0;
+    const sGlow = (state.tutStep === 2 || hoveredKind === 'serve' || hoveredKind === 'customer') ? pulse : 0.0;
+    matPlanter.uniforms.uGlow.value = hGlow;
+    matShroomA.uniforms.uGlow.value = hGlow;
+    matShroomB.uniforms.uGlow.value = hGlow;
+    matCauldron.uniforms.uGlow.value = bGlow;
+    matCounter.uniforms.uGlow.value = sGlow;
+    rngCoreMat.uniforms.uGlow.value = showRng ? pulse : 0.0;
+
+    // Animate quantum customers
     state.customers.forEach(c => {
       if (c.z > 1.75) c.z = Math.max(1.75, c.z - dt * 2.8);
       const entry = custMeshes.get(c.id);
       if (!entry) return;
       entry.group.position.z = c.z;
+      if (entry.textGroup) entry.textGroup.position.set(c.slotX, 0.05, c.z);
       entry.manifold.rotation.y += dt * 1.4;
       entry.manifold.rotation.x += dt * 0.85;
       entry.manifold.position.y = 0.92 + Math.sin(now * 0.004 + c.id) * 0.10;
       entry.ring.rotation.z -= dt * 1.2;
     });
 
-    // Rolling Coin/s readout
+    // Ether number/function particles
+    for (let i = etherParticles.length - 1; i >= 0; i--) {
+      const p = etherParticles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) { p.el.remove(); etherParticles.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 28 * dt;
+      p.el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
+      p.el.style.opacity = (1.0 - p.life / p.maxLife).toFixed(2);
+    }
+
+    // Rolling Coin/s
     const cutoff = now - 10000;
     while (state.recentSales.length > 0 && state.recentSales[0].t < cutoff) state.recentSales.shift();
     state.coinPerSecSmooth = state.recentSales.reduce((a, b) => a + b.amt, 0) / 10;
 
-    // 3D Shop Animations
+    // Witch & Shop Animations
     witchBounce = Math.max(0, witchBounce - dt * 1.8);
+    planterBounce = Math.max(0, planterBounce - dt * 2.6);
     witchBody.position.y = Math.sin(now * 0.0032) * 0.045 + witchBounce * 0.24;
     headGroup.rotation.z = Math.sin(now * 0.0021) * 0.045;
     armL.rotation.x = Math.sin(now * 0.004) * 0.08;
     armR.rotation.x = -Math.sin(now * 0.004) * 0.08;
     starCharm.rotation.y += dt * 2.2;
     bellMesh.rotation.y += dt * 0.8;
-    brothMat.color.setHex(inSweetSpot() ? 0xfacc15 : (state.rushLeft > 0 ? 0x5eead4 : 0xff1f4b));
 
-    // Cauldron fire flicker + rising wireframe bubbles
+    const rngReady = state.rushCharge >= 100 || state.rushLeft > 0;
+    rngCrystal.rotation.y += dt * (rngReady ? 3.8 : 1.1);
+    rngCrystal.position.y = 0.44 + Math.sin(tSec * (rngReady ? 7.0 : 2.6)) * 0.06;
+    rngRing.scale.setScalar(0.55 + (state.rushLeft > 0 ? 0.65 : (state.rushCharge / 100) * 0.55));
+    rngRingMat.color.setHex(rngReady ? 0xfacc15 : 0x7dd3c8);
+
+    // Visual Cauldron Temp
+    const tempNorm = state.temp / 100;
+    const isSweet = inSweetSpot();
+    const isHot = state.temp > 90;
+    brothMat.color.setHex(isSweet ? 0xfacc15 : (isHot ? 0xfda4af : (state.temp >= 40 ? 0xe07a9a : 0x5b4d82)));
+    flameMatA.color.setHex(isSweet ? 0xfacc15 : (isHot ? 0xfda4af : (state.temp >= 40 ? 0xe89b60 : 0x4b4668)));
+    sweetHaloMat.opacity = isSweet ? (0.55 + Math.sin(tSec * 8.0) * 0.25) : 0.0;
+    sweetHalo.scale.setScalar(1.0 + Math.sin(tSec * 5.0) * 0.06);
+    bubMat.color.setHex(isSweet ? 0xfacc15 : 0x7dd3c8);
+
     fireFlames.forEach((fl, i) => {
-      fl.scale.y = 0.75 + Math.sin(now * 0.015 + i * 1.7) * 0.35 + (state.temp / 180);
-      fl.rotation.y += dt * 2.5;
+      const h = 0.35 + tempNorm * 1.15 + Math.sin(now * 0.015 + i * 1.7) * 0.25;
+      fl.scale.set(0.7 + tempNorm * 0.45, h, 0.7 + tempNorm * 0.45);
+      fl.rotation.y += dt * (1.2 + tempNorm * 3.0);
     });
+    const bubSpd = 0.0007 + tempNorm * 0.0018;
     caulBubbles.forEach(b => {
-      const t = ((now * 0.0012 + b.phase) % 1.0);
-      b.mesh.position.y = 1.02 + t * 0.72;
-      b.mesh.scale.setScalar(1.0 - t * 0.65);
+      const t = ((now * bubSpd + b.phase) % 1.0);
+      b.mesh.position.y = 1.02 + t * (0.45 + tempNorm * 0.55);
+      b.mesh.scale.setScalar((0.7 + tempNorm * 0.5) * (1.0 - t * 0.65));
       b.mesh.rotation.y += dt * 2.0;
     });
 
     const caps = getCaps();
     shrooms.forEach((s, i) => {
-      const sc = 0.75 + Math.min(0.45, (state.reagents / caps.reagents) * 0.45);
-      s.scale.setScalar(sc + Math.sin(now * 0.003 + i) * 0.03);
+      const sc = 0.78 + Math.min(0.45, (state.reagents / caps.reagents) * 0.45);
+      const boost = (showHarvest ? (1.09 + Math.sin(tSec * 6) * 0.05) : 1.0) + planterBounce * 0.35;
+      s.scale.setScalar((sc + Math.sin(now * 0.003 + i) * 0.03) * boost);
     });
     shelfUpgradeCurios.forEach((m, i) => { if (m.visible) m.rotation.y += dt * (0.4 + (i % 3) * 0.2); });
     shopUpgradeProps.forEach((p, i) => { if (p.visible) p.rotation.y += dt * (0.7 + (i % 3) * 0.25); });
     motePts.rotation.y += dt * 0.05;
 
-    if (now - lastHudTick > 140) { lastHudTick = now; renderHUD(); }
+    if (now - lastLedgerTick > 180) { lastLedgerTick = now; drawFloorLedger(); syncShop3D(); }
     saveAcc += dt;
     if (saveAcc >= 5) {
       saveAcc = 0;
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({
-          coin: state.coin, runCoin: state.runCoin, rep: state.rep,
+          tutStep: state.tutStep, coin: state.coin, runCoin: state.runCoin, rep: state.rep,
           seals: state.seals, act: state.act, reagents: state.reagents,
           stock: state.stock, hqStock: state.hqStock, activeRecipe: state.activeRecipe,
-          lvls: state.lvls, perks: state.perks, relics: state.relics, seenCutscenes: state.seenCutscenes
+          lvls: state.lvls, perks: state.perks, relics: state.relics,
+          merchantFirstTriggered: state.merchantFirstTriggered
         }));
       } catch (e) {}
     }
     renderer.render(scene, camera);
+    textRenderer.render(textScene, camera);
   }
   requestAnimationFrame(animate);
 })();

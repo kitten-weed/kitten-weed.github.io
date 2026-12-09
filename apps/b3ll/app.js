@@ -7888,49 +7888,7 @@
   }
 
   function syncTakeControls() {
-    if (!takeStageBadge || !btnShowText || !btnNextPrompt || !btnRecordToggle) return;
     const isRec = app.phase === 'recording';
-    const isArming = app.phase === 'arming';
-    const isAnalyzing = app.phase === 'casting' || app.phase === 'pulling' || app.finishingTake;
-    const isBreakdown = app.phase === 'breakdown';
-    const busy = isRec || isArming || isAnalyzing;
-    const locked = app.pathLessonIndex >= 0 || app.drillActive;
-
-    let stageKey = 'hidden';
-    let stageLabel = 'PROMPT HIDDEN';
-    if (isAnalyzing) {
-      stageKey = 'analyzing';
-      stageLabel = 'ANALYZING…';
-    } else if (isRec) {
-      stageKey = 'recording';
-      stageLabel = app.takeIsDemo ? '● SAMPLE REC' : '● RECORDING';
-    } else if (isArming) {
-      stageKey = 'analyzing';
-      stageLabel = 'OPENING MIC…';
-    } else if (isBreakdown) {
-      stageKey = 'feedback';
-      stageLabel = 'FEEDBACK READY';
-    } else if (app.promptVisible) {
-      stageKey = 'ready';
-      stageLabel = 'TEXT READY';
-    } else if (app.lastNoSpeech) {
-      stageKey = 'no-speech';
-      stageLabel = 'NO SPEECH';
-    }
-
-    takeStageBadge.dataset.stage = stageKey;
-    takeStageBadge.textContent = stageLabel;
-
-    btnShowText.disabled = busy;
-    btnShowText.setAttribute('aria-pressed', app.promptVisible ? 'true' : 'false');
-    btnShowText.innerHTML = (app.promptVisible ? 'Hide Text' : 'Show Text') + ' <kbd>T</kbd>';
-
-    btnNextPrompt.disabled = busy || locked;
-
-    btnRecordToggle.disabled = isArming || isAnalyzing;
-    btnRecordToggle.classList.toggle('recording', isRec);
-    btnRecordToggle.setAttribute('aria-pressed', isRec ? 'true' : 'false');
-    btnRecordToggle.innerHTML = (isRec ? '■ Stop Recording' : '● Start Recording') + ' <kbd>R</kbd>';
     const deskTake = deskA11y && deskA11y.querySelector('[data-desk="take"]');
     if (deskTake) deskTake.textContent = isRec ? 'Stop Recording' : 'Start Recording';
     const deskText = deskA11y && deskA11y.querySelector('[data-desk="show-text"]');
@@ -7981,6 +7939,25 @@
     if (!opts.silent) AudioEngine.playClick(540);
     if (opts.announceText !== false) {
       announce('Reading text shown. Read at your own pace, then press Start Recording or R.');
+    }
+    if (!opts.keepSpeech && speechActions) {
+      const locked = app.pathLessonIndex >= 0 || app.drillActive;
+      const readyActions = [
+        { label: '● start recording', primary: true, onClick: () => triggerTake(false) }
+      ];
+      if (!locked) {
+        readyActions.push({ label: 'next phrase', onClick: () => { cycleDeck(); showPromptText(); } });
+      }
+      readyActions.push({ label: 'hide text', onClick: () => hidePromptText() });
+      speechActions.innerHTML = '';
+      readyActions.forEach((act) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bubble-link' + (act.primary ? ' primary-ask' : '');
+        btn.textContent = act.label;
+        btn.addEventListener('click', act.onClick);
+        speechActions.appendChild(btn);
+      });
     }
     syncTakeControls();
     updateVoiceDeck();
@@ -8428,7 +8405,12 @@
     function renderActions() {
       speechActions.innerHTML = '';
       speechBubble.setAttribute('aria-busy', 'false');
-      actions.forEach(act => {
+      const hasRecAction = actions.some((a) => /take|record/i.test(a.label || '') && !/sample/i.test(a.label || ''));
+      const hasShowAction = actions.some((a) => /show text|read text|hide text/i.test(a.label || ''));
+      const renderList = (hasRecAction && !hasShowAction && app.phase !== 'recording')
+        ? [{ label: 'read text', onClick: () => showPromptText() }, ...actions]
+        : actions;
+      renderList.forEach(act => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'bubble-link' + (act.primary ? ' primary-ask' : '');

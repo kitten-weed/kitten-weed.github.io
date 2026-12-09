@@ -3682,131 +3682,24 @@ body.in-studio .console-dock .speech-text strong {
    v1.8.0 DECOUPLED PROMPT & RECORDING CONTROLS + CLEAR STATE TRANSITIONS
    Prompt Hidden -> Text Ready to Read -> Recording -> Analyzing / Feedback
 ========================================================================= */
-.take-controls {
-  display: none;
-}
-body.in-studio .console-dock .take-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 7px;
-  padding: 6px 10px;
-  background: rgba(11, 7, 22, 0.94);
-  border: 1px solid rgba(217, 163, 210, 0.34);
-  border-radius: 3px;
-  box-shadow: 0 6px 20px rgba(7, 5, 14, 0.55);
-}
-.take-stage-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  border-radius: 2px;
-  border: 1px solid rgba(217, 163, 210, 0.38);
-  background: rgba(24, 16, 44, 0.92);
-  color: #cbb8d8;
-  font-family: var(--font-live, monospace);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.take-stage-badge[data-stage="ready"] {
-  border-color: var(--neon-mint, #7ef9c8);
-  color: var(--neon-mint, #7ef9c8);
-  background: rgba(20, 56, 46, 0.55);
-}
-.take-stage-badge[data-stage="recording"] {
-  border-color: #ff4d79;
-  color: #ffdce6;
-  background: rgba(168, 20, 62, 0.72);
-  box-shadow: 0 0 12px rgba(255, 77, 121, 0.45);
-}
-.take-stage-badge[data-stage="analyzing"] {
-  border-color: var(--peach, #f8c394);
-  color: var(--peach, #f8c394);
-  background: rgba(74, 48, 22, 0.55);
-}
-.take-stage-badge[data-stage="feedback"] {
-  border-color: var(--neon-lilac, #d9a3ff);
-  color: var(--neon-lilac, #d9a3ff);
-  background: rgba(58, 28, 86, 0.55);
-}
-.take-stage-badge[data-stage="no-speech"] {
-  border-color: #f6b06b;
-  color: #ffd8b0;
-  background: rgba(88, 44, 14, 0.65);
-}
-.take-ctrl-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-.take-ctrl-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 2px;
-  border: 1px solid rgba(217, 163, 210, 0.42);
-  background: rgba(22, 14, 40, 0.94);
-  color: #f2dcf0;
-  font-family: var(--font-display, 'Pixelify Sans', monospace);
-  font-size: 13px;
-  letter-spacing: 0.03em;
-  cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease;
-}
-.take-ctrl-btn kbd {
-  display: inline-block;
-  padding: 1px 4px;
-  font-family: var(--font-live, monospace);
-  font-size: 10px;
-  line-height: 1.1;
-  border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(0, 0, 0, 0.35);
-  color: inherit;
-  opacity: 0.85;
-}
-.take-ctrl-btn:hover:not(:disabled) {
-  border-color: var(--neon-mint, #7ef9c8);
-  color: var(--neon-mint, #7ef9c8);
-}
-.take-ctrl-btn:focus-visible {
-  outline: 2px solid var(--neon-mint, #7ef9c8);
-  outline-offset: 2px;
-}
-.take-ctrl-btn[aria-pressed="true"]:not(.take-ctrl-rec) {
-  border-color: var(--neon-mint, #7ef9c8);
-  background: rgba(24, 62, 52, 0.72);
-  color: #d9fff0;
-}
-.take-ctrl-btn:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-}
-.take-ctrl-rec {
-  border-color: rgba(255, 88, 140, 0.78);
-  background: rgba(118, 20, 56, 0.76);
-  color: #ffe3ec;
-}
-.take-ctrl-rec:hover:not(:disabled) {
-  border-color: #ff5b8d;
-  background: #ff4d79;
-  color: #140814;
-}
-.take-ctrl-rec.recording {
-  border-color: #ff4d79;
-  background: #ff3868;
-  color: #140814;
-  font-weight: 700;
-  box-shadow: 0 0 14px rgba(255, 56, 104, 0.5);
-}
+
+body.in-studio .console-dock 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Practice card visual distinction: READY TO READ vs RECORDING */
 body.in-studio .console-dock .practice-card.ready {
@@ -3847,35 +3740,12 @@ body.in-studio .console-dock .practice-card.recording::before {
   body.in-studio .console-dock .practice-card {
     padding: 9px 12px 10px;
   }
-  body.in-studio .console-dock .take-controls {
-    padding: 7px 8px;
-    gap: 7px;
-  }
-  .take-stage-badge {
-    font-size: 10px;
-    padding: 4px 8px;
-  }
-  .take-ctrl-group {
-    width: 100%;
-    gap: 6px;
-  }
-  .take-ctrl-btn {
-    flex: 1 1 0;
-    min-height: 42px;
-    justify-content: center;
-    padding: 8px 6px;
-    font-size: 12px;
-    line-height: 1.15;
-    gap: 4px;
-    white-space: nowrap;
-    touch-action: manipulation;
-  }
-  .take-ctrl-btn.take-ctrl-rec {
-    flex: 1.35 1 0;
-  }
-  .take-ctrl-btn kbd {
-    display: none;
-  }
+  body.in-studio .console-dock 
+  
+  
+  
+  
+  
   body.in-studio .console-dock .bubble-link {
     min-height: 36px;
     display: inline-flex;
