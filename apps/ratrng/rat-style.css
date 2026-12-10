@@ -700,3 +700,86 @@ button:disabled {
   #v4-dur-strip { bottom: calc(12px + var(--sab)) !important; }
   #drawer { bottom: calc(52px + var(--sab)) !important; max-height: calc(100vh - 110px) !important; }
 }
+
+/* === RATRNG 2026 MINIMALIST ROOM & EMPTY-HACK OVERRIDES === */
+#overclock-wrap, #font-pill, #palette-pill, #pity-bar, #leg-bar, #v4-dur-strip, #v5-rng-strip {
+  display: none !important;
+}
+#hud-top {
+  pointer-events: none;
+}
+#hud-row-3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-family: 'Press Start 2P', 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+#best-tag-bar {
+  color: #f4f6fa;
+  background: rgba(10, 11, 16, 0.86);
+  border: 1px solid rgba(244, 246, 250, 0.35);
+  padding: 4px 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 68%;
+}
+#room-tags-pill {
+  color: #7dd3c8;
+  background: rgba(10, 11, 16, 0.88);
+  border: 1px solid #7dd3c8;
+  padding: 4px 7px;
+  white-space: nowrap;
+}
+#room-tags-pill.is-empty {
+  color: #0a0b0e;
+  background: #ff1e38;
+  border-color: #f4f6fa;
+  animation: ratEmptyPulse 0.7s steps(2, start) infinite;
+}
+#fg-upgrades-hit {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 210px;
+  height: 54px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  z-index: 36;
+}
+#fg-hack-hit.hack-empty-alert {
+  border: 2px solid #ff1e38 !important;
+  box-shadow: 0 0 0 2px #f4f6fa, 0 0 18px rgba(255, 30, 56, 0.85) !important;
+  animation: ratEmptyPulse 0.65s steps(2, start) infinite;
+}
+#fg-hack-hit.hack-empty-alert::after {
+  content: attr(data-empty-badge);
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: 'Press Start 2P', 'JetBrains Mono', monospace;
+  font-size: 8px;
+  background: #ff1e38;
+  color: #0a0b0e;
+  border: 1px solid #f4f6fa;
+  padding: 2px 6px;
+}
+#btn-path.hack-empty-alert {
+  background: #ff1e38 !important;
+  color: #0a0b0e !important;
+  border-color: #f4f6fa !important;
+  box-shadow: 0 0 14px rgba(255, 30, 56, 0.9) !important;
+  animation: ratEmptyPulse 0.65s steps(2, start) infinite;
+}
+@keyframes ratEmptyPulse {
+  0%, 100% { filter: brightness(1.0); }
+  50% { filter: brightness(1.38); }
+}

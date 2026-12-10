@@ -37,6 +37,10 @@
           <span id="phase-label">&gt; bash://00</span>
           <span id="meta-line">0m · ×1.0</span>
         </div>
+        <div id="hud-row-3">
+          <span id="best-tag-bar">best tag: MISSING SOCKS [1/2]</span>
+          <span id="room-tags-pill">TAGS 6/6</span>
+        </div>
       </div>
       
       <div id="overclock-wrap"><div id="overclock-fill"></div></div>
@@ -2550,7 +2554,29 @@ gearSatchel.visible = isGearEquipped('satchel');
 applyActivePalette();
 syncTopTitleBanner();
 }
+function getRoomTagCap(nodeNum) {
+  return 6 + Math.min(8, Math.floor((nodeNum || 0) * 0.5));
+}
+function ensureRoomTags() {
+  const cap = getRoomTagCap(state.nodeNum || 0);
+  if (typeof state.roomTagsMax !== 'number' || state.roomTagsMax < 1) state.roomTagsMax = cap;
+  if (typeof state.roomTagsLeft !== 'number') state.roomTagsLeft = state.roomTagsMax;
+}
 function syncHUD() {
+ensureRoomTags();
+const bestObj = getTitleById(state.rarestId || state.activeTitleId);
+const bestBarEl = document.getElementById('best-tag-bar');
+if (bestBarEl && bestObj) bestBarEl.textContent = 'best tag: ' + bestObj.name + ' [1/' + bestObj.odds.toLocaleString() + ']';
+const roomTagsEl = document.getElementById('room-tags-pill');
+const isRoomEmpty = state.mode === 'CHEST' && state.roomTagsLeft <= 0;
+if (roomTagsEl) {
+  roomTagsEl.textContent = isRoomEmpty ? 'SYSTEM EMPTY' : ('TAGS ' + state.roomTagsLeft + '/' + state.roomTagsMax);
+  roomTagsEl.classList.toggle('is-empty', isRoomEmpty);
+}
+btnPath.classList.toggle('hack-empty-alert', isRoomEmpty);
+if (window.RatV3World && window.RatV3World.setSystemEmpty) {
+  window.RatV3World.setSystemEmpty(isRoomEmpty, state.roomTagsLeft, state.roomTagsMax);
+}
 essenceReadout.textContent = '♥' + Math.floor(state.essence).toLocaleString();
 const ascTag = state.ascensions > 0 ? (' · L' + state.ascensions) : '';
 const prtTag = state.printerLv > 0 ? (' · PRT ' + Math.ceil(state.printerTimer) + 's') : '';
@@ -2828,8 +2854,10 @@ eventRig.visible = true;
 sweatSprite.visible = false;
 const spec = getLegSpec(state.legDiff);
 journey.diff = spec.diff;
-journey.totalSec = spec.sec;
-journey.remainingSec = spec.sec;
+ensureRoomTags();
+const quickBreach = (state.roomTagsLeft <= 0);
+journey.totalSec = quickBreach ? 1.8 : spec.sec;
+journey.remainingSec = quickBreach ? 1.8 : spec.sec;
 journey.rewardMult = spec.mult;
 journey.lootTierMin = spec.lootTierMin;
 journey.lootTierMax = spec.lootTierMax;
@@ -2853,6 +2881,8 @@ campLoop.dollX = START_X;
 campLoop.t = 0;
 if (completedLeg) {
 state.nodeNum += 1;
+state.roomTagsMax = getRoomTagCap(state.nodeNum);
+state.roomTagsLeft = state.roomTagsMax;
 if (window.RatV3World && window.RatV3World.onNodeAdvanced) window.RatV3World.onNodeAdvanced();
 const dKey = journey.diff || state.legDiff || 'easy';
 state.legClears[dKey] = (state.legClears[dKey] || 0) + 1;
@@ -2908,7 +2938,13 @@ const struggleBase = 3.25 * (1 - Math.min(0.45, getActiveTitleEff('decrypt')));
 const struggleDur = Math.max(0.32, struggleBase * (isGearEquipped('gaunt') ? 0.62 : 1.0));
 const proudDur = 1.45;
 exitNodeGroup.position.set(pathCurveX(-42), -1.65, -42);
-if (campLoop.phase === 'WALK') {
+ensureRoomTags();
+if (state.roomTagsLeft <= 0 && campLoop.phase !== 'PROUD') {
+campLoop.phase = 'EMPTY';
+phaseLabel.textContent = '> SYSTEM EMPTY :: //HACK';
+drawDollFace('IDLE');
+dollRig.rotation.y = 0.44;
+} else if (campLoop.phase === 'WALK') {
 phaseLabel.textContent = getCurrentTerminal().prompt + '0' + state.nodeNum;
 drawDollFace(blinking ? 'BLINK' : 'IDLE');
 dollRig.rotation.y = 0.32;
@@ -2950,6 +2986,8 @@ AudioEngine.playCreak(205 + cStep * 32);
 }
 if (campLoop.t >= struggleDur) {
 AudioEngine.playBoop(300);
+ensureRoomTags();
+state.roomTagsLeft = Math.max(0, state.roomTagsLeft - 1);
 grantChestTitle('', 1.0);
 if (isGearEquipped('satchel') && Math.random() < 0.3) {
 setTimeout(() => grantChestTitle('ECHO+1', 1.0), 420);

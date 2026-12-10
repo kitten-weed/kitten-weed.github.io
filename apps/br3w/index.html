@@ -574,17 +574,17 @@
   const camera = new THREE.OrthographicCamera(-7, 7, 5, -5, 0.1, 100);
   let camAngle = Math.PI * 0.25, targetCamAngle = Math.PI * 0.25;
   let camZoom = 1.0, targetCamZoom = 1.0;
-  const DEFAULT_LOOK = new THREE.Vector3(0, 1.25, 0.55);
+  const DEFAULT_LOOK = new THREE.Vector3(0, 1.35, 1.05);
   const camLook = DEFAULT_LOOK.clone();
 
   function updateCamera() {
     const aspect = window.innerWidth / window.innerHeight;
-    const view = 6.1 / camZoom;
+    const view = 8.4 / camZoom;
     camera.left = -view * aspect; camera.right = view * aspect;
     camera.top = view; camera.bottom = -view;
     camera.updateProjectionMatrix();
-    const r = 14.8;
-    camera.position.set(camLook.x + Math.cos(camAngle) * r, camLook.y + 8.15, camLook.z + Math.sin(camAngle) * r);
+    const r = 18.5;
+    camera.position.set(camLook.x + Math.cos(camAngle) * r, camLook.y + 9.85, camLook.z + Math.sin(camAngle) * r);
     camera.lookAt(camLook);
   }
   // Raised light-shader text layer (shares exact 3D camera, sits above world & CRT)
@@ -631,13 +631,12 @@
 
   function resizeRenderer() {
     // Toned-down, smoother PS1 pass (1.25x smooth instead of 2.4x blocky crunch)
-    const scale = state.psxSnap ? 1.25 : 1.0;
-    const rw = Math.max(480, Math.round(window.innerWidth / scale));
-    const rh = Math.max(320, Math.round(window.innerHeight / scale));
+    const rw = Math.max(640, Math.round(window.innerWidth));
+    const rh = Math.max(400, Math.round(window.innerHeight));
     renderer.setSize(rw, rh, false);
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
-    renderer.domElement.style.imageRendering = 'auto';
+    renderer.domElement.style.imageRendering = 'pixelated';
 
     // Full-res crisp pixel-art text layer
     const tw = Math.max(640, Math.round(window.innerWidth));
@@ -817,7 +816,7 @@
     const c = document.createElement('canvas'); c.width = 512; c.height = 144;
     const g = c.getContext('2d');
     const tex = new THREE.CanvasTexture(c);
-    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
     const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, opacity: 0.99 });
     const sp = new THREE.Sprite(mat);
     sp.renderOrder = 20;
@@ -848,7 +847,7 @@
     const c = document.createElement('canvas'); c.width = 256; c.height = 256;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     const t = new THREE.CanvasTexture(c);
-    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
     const draw = () => {
       g.clearRect(0, 0, 256, 256);
       drawPixText(g, glyph, 128, 132, Math.round(fontSize * 0.78), colorHex, 8, 'center');
@@ -868,71 +867,466 @@
   const matEyeR = new THREE.MeshBasicMaterial({ map: EXPRS.smug.R, transparent: true, depthWrite: false });
   const matMouth = new THREE.MeshBasicMaterial({ map: EXPRS.smug.M, transparent: true, depthWrite: false });
 
+  // =========================================================================
+  // 6B. 30-BONE RIGGED WITCH CATGIRL + CRISP PIXEL ATLAS & PS1 FLAT SHADER
+  // =========================================================================
+  const BONE_NAMES = [
+    'root', 'hips', 'spine', 'chest', 'neck', 'head',
+    'shoulderL', 'upperArmL', 'lowerArmL', 'handL',
+    'shoulderR', 'upperArmR', 'lowerArmR', 'handR',
+    'upperLegL', 'lowerLegL', 'footL',
+    'upperLegR', 'lowerLegR', 'footR',
+    'earL', 'earR', 'hairL', 'hairR', 'hairBack', 'headAcc',
+    'tail1', 'tail2', 'tail3', 'tail4',
+  ];
+  const WB = {};
+  BONE_NAMES.forEach((n, i) => (WB[n] = i));
+  const HEAD_CY = 1.76, HEAD_RX = 0.48, HEAD_RY = 0.44, HEAD_RZ = 0.43;
+
+  function createWitchSkeleton() {
+    const bones = BONE_NAMES.map((name) => { const bn = new THREE.Bone(); bn.name = name; return bn; });
+    function link(p, c, x, y, z) { bones[p].add(bones[c]); bones[c].position.set(x, y, z); }
+    link(WB.root, WB.hips, 0, 0.82, 0);
+    link(WB.hips, WB.spine, 0, 0.16, 0);
+    link(WB.spine, WB.chest, 0, 0.16, 0);
+    link(WB.chest, WB.neck, 0, 0.12, 0);
+    link(WB.neck, WB.head, 0, 0.08, 0);
+    link(WB.chest, WB.shoulderL, 0.16, 0.08, 0);
+    link(WB.shoulderL, WB.upperArmL, 0.10, -0.02, 0);
+    link(WB.upperArmL, WB.lowerArmL, 0.23, -0.17, 0.01);
+    link(WB.lowerArmL, WB.handL, 0.22, -0.17, 0.02);
+    link(WB.chest, WB.shoulderR, -0.16, 0.08, 0);
+    link(WB.shoulderR, WB.upperArmR, -0.10, -0.02, 0);
+    link(WB.upperArmR, WB.lowerArmR, -0.23, -0.17, 0.01);
+    link(WB.lowerArmR, WB.handR, -0.22, -0.17, 0.02);
+    link(WB.hips, WB.upperLegL, 0.135, -0.03, 0);
+    link(WB.upperLegL, WB.lowerLegL, 0.040, -0.31, 0.01);
+    link(WB.lowerLegL, WB.footL, 0.045, -0.36, 0.01);
+    link(WB.hips, WB.upperLegR, -0.135, -0.03, 0);
+    link(WB.upperLegR, WB.lowerLegR, -0.040, -0.31, 0.01);
+    link(WB.lowerLegR, WB.footR, -0.045, -0.36, 0.01);
+    link(WB.head, WB.earL, 0.30, 0.82, 0.02);
+    link(WB.head, WB.earR, -0.30, 0.82, 0.02);
+    link(WB.head, WB.hairL, 0.46, 0.34, 0.0);
+    link(WB.head, WB.hairR, -0.46, 0.34, 0.0);
+    link(WB.head, WB.hairBack, 0.0, 0.30, -0.44);
+    link(WB.head, WB.headAcc, -0.08, 1.05, -0.06);
+    link(WB.hips, WB.tail1, 0, -0.02, -0.20);
+    link(WB.tail1, WB.tail2, 0, -0.06, -0.26);
+    link(WB.tail2, WB.tail3, 0, 0.10, -0.24);
+    link(WB.tail3, WB.tail4, 0, 0.20, -0.15);
+    bones.forEach((bn) => { bn.userData.restPos = bn.position.clone(); bn.userData.restRot = bn.rotation.clone(); });
+    return { bones, skeleton: new THREE.Skeleton(bones) };
+  }
+
+  class WitchSkinnedBuilder {
+    constructor() {
+      this.positions = []; this.colors = []; this.uvZones = [];
+      this.skinIndices = []; this.skinWeights = []; this.indices = [];
+      this.currentZone = 'cloth';
+    }
+    setZone(z) { this.currentZone = z; }
+    addVertex(x, y, z, hexColor, weights) {
+      const idx = this.positions.length / 3;
+      this.positions.push(x, y, z);
+      this.uvZones.push(this.currentZone);
+      const c = new THREE.Color(hexColor);
+      this.colors.push(c.r, c.g, c.b);
+      const sorted = weights.filter((w) => w[1] > 0.0001).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      let sum = 0; for (let i = 0; i < sorted.length; i++) sum += sorted[i][1];
+      if (sum <= 0) { sorted.push([0, 1]); sum = 1; }
+      for (let i = 0; i < 4; i++) {
+        this.skinIndices.push(i < sorted.length ? sorted[i][0] : 0);
+        this.skinWeights.push(i < sorted.length ? sorted[i][1] / sum : 0);
+      }
+      return idx;
+    }
+    addTri(a, b, c) { this.indices.push(a, b, c); }
+    addQuad(a, b, c, d) { this.indices.push(a, b, c, a, c, d); }
+    addLoftRings(rings, hexOrFn, weightFn, capStart = true, capEnd = true) {
+      const numRings = rings.length, N = rings[0].length, ringIndices = [];
+      for (let r = 0; r < numRings; r++) {
+        const t = numRings > 1 ? r / (numRings - 1) : 0, row = [];
+        for (let i = 0; i < N; i++) {
+          const p = rings[r][i];
+          const col = typeof hexOrFn === 'function' ? hexOrFn(r, i, p, t) : hexOrFn;
+          row.push(this.addVertex(p[0], p[1], p[2], col, weightFn(r, i, p, t)));
+        }
+        ringIndices.push(row);
+      }
+      for (let r = 0; r < numRings - 1; r++) {
+        for (let i = 0; i < N; i++) {
+          const next = (i + 1) % N;
+          this.addQuad(ringIndices[r][i], ringIndices[r][next], ringIndices[r + 1][next], ringIndices[r + 1][i]);
+        }
+      }
+      if (capStart && N >= 3) {
+        const c = [0, 0, 0];
+        for (let i = 0; i < N; i++) { c[0] += rings[0][i][0] / N; c[1] += rings[0][i][1] / N; c[2] += rings[0][i][2] / N; }
+        const ci = this.addVertex(c[0], c[1], c[2], typeof hexOrFn === 'function' ? hexOrFn(0, 0, c, 0) : hexOrFn, weightFn(0, 0, c, 0));
+        for (let i = 0; i < N; i++) this.addTri(ci, ringIndices[0][(i + 1) % N], ringIndices[0][i]);
+      }
+      if (capEnd && N >= 3) {
+        const l = numRings - 1, c = [0, 0, 0];
+        for (let i = 0; i < N; i++) { c[0] += rings[l][i][0] / N; c[1] += rings[l][i][1] / N; c[2] += rings[l][i][2] / N; }
+        const ci = this.addVertex(c[0], c[1], c[2], typeof hexOrFn === 'function' ? hexOrFn(l, 0, c, 1) : hexOrFn, weightFn(l, 0, c, 1));
+        for (let i = 0; i < N; i++) this.addTri(ci, ringIndices[l][i], ringIndices[l][(i + 1) % N]);
+      }
+    }
+    static makeRing(cx, cy, cz, rx, rz, sides, angleOffset = 0, flattenFront = 0) {
+      const pts = [];
+      for (let i = 0; i < sides; i++) {
+        const a = angleOffset + (i / sides) * Math.PI * 2;
+        let z = cz + Math.sin(a) * rz;
+        if (flattenFront > 0 && Math.sin(a) > 0) z -= Math.sin(a) * rz * flattenFront;
+        pts.push([cx + Math.cos(a) * rx, cy, z]);
+      }
+      return pts;
+    }
+    addSpike(basePts, apex, hexColor, baseW, apexW) {
+      const bi = basePts.map((p) => this.addVertex(p[0], p[1], p[2], hexColor, baseW));
+      const ai = this.addVertex(apex[0], apex[1], apex[2], hexColor, apexW || baseW);
+      for (let i = 0; i < basePts.length; i++) this.addTri(bi[i], bi[(i + 1) % basePts.length], ai);
+      for (let i = 1; i < basePts.length - 1; i++) this.addTri(bi[0], bi[i + 1], bi[i]);
+    }
+    addPolyChunk(cx, cy, cz, rx, ry, rz, detail, hexColor, weights, rotY = 0) {
+      const geo = new THREE.IcosahedronGeometry(1, detail);
+      const pos = geo.attributes.position, cos = Math.cos(rotY), sin = Math.sin(rotY), m = [];
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i) * rx, y = pos.getY(i) * ry, z = pos.getZ(i) * rz;
+        m.push(this.addVertex(cx + x * cos - z * sin, cy + y, cz + x * sin + z * cos, hexColor, weights));
+      }
+      if (geo.index) for (let i = 0; i < geo.index.count; i += 3) this.addTri(m[geo.index.getX(i)], m[geo.index.getX(i + 1)], m[geo.index.getX(i + 2)]);
+      else for (let i = 0; i < pos.count; i += 3) this.addTri(m[i], m[i + 1], m[i + 2]);
+      geo.dispose();
+    }
+    build() {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
+      const uvs = new Float32Array((this.positions.length / 3) * 2);
+      const pad = 0.02, span = 0.46;
+      for (let i = 0; i < this.positions.length / 3; i++) {
+        const px = this.positions[i * 3], py = this.positions[i * 3 + 1], pz = this.positions[i * 3 + 2];
+        const zone = this.uvZones[i] || 'cloth';
+        let lu = (Math.atan2(px, pz) / (Math.PI * 2) + 0.5) % 1.0; if (lu < 0) lu += 1.0;
+        let lv = zone === 'hair' ? Math.max(0, Math.min(1, (py - 0.65) / 1.65)) : ((py * 0.65) % 1.0 + 1.0) % 1.0;
+        if (zone === 'hair') lu = (lu * 2.0) % 1.0;
+        let ox = 0.5, oy = 0.5;
+        if (zone === 'hair') { ox = 0; oy = 0.5; }
+        else if (zone === 'skin') { ox = 0; oy = 0; }
+        else if (zone === 'metal') { ox = 0.5; oy = 0; }
+        uvs[i * 2] = ox + pad + lu * span;
+        uvs[i * 2 + 1] = oy + pad + lv * span;
+      }
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.skinIndices, 4));
+      geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.skinWeights, 4));
+      geo.setIndex(this.indices);
+      geo.computeVertexNormals();
+      geo.computeBoundingSphere();
+      return geo;
+    }
+  }
+
+  // Bright, flat, non-blurred hand-drawn 128x128 character atlas (zero blur/gradients)
+  function createWitchCrispAtlas() {
+    const S = 128, Q = 64, cvs = document.createElement('canvas');
+    cvs.width = S; cvs.height = S;
+    const ctx = cvs.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    // Q1: HAIR (bright flat hand-drawn vertical ink strands + crisp highlight band)
+    ctx.fillStyle = '#ece6fa'; ctx.fillRect(0, 0, Q, Q);
+    const locks = ['#e2daf7', '#f5f2ff', '#d6cbed', '#ffffff', '#e8e1fa'];
+    for (let x = 0; x < Q; x += 2) { ctx.fillStyle = locks[(x >> 1) % locks.length]; ctx.fillRect(x, 0, 2, Q); }
+    ctx.fillStyle = '#a494c7';
+    for (let x = 3; x < Q; x += 6) ctx.fillRect(x, 0, 1, Q);
+    ctx.fillStyle = '#ffffff';
+    for (let x = 0; x < Q; x += 4) { const y = x % 8 === 0 ? 12 : 15; ctx.fillRect(x, y, 3, 6); ctx.fillRect(x + 1, y + 7, 2, 2); }
+    ctx.fillStyle = '#c5b7e0'; ctx.fillRect(0, 0, Q, 5);
+    // Q2: CLOTH (bright flat hand-drawn woven lines)
+    ctx.fillStyle = '#f6f3fc'; ctx.fillRect(Q, 0, Q, Q);
+    ctx.fillStyle = '#dfd8ed';
+    for (let y = 0; y < Q; y += 6) ctx.fillRect(Q, y, Q, 1);
+    for (let x = Q; x < S; x += 8) ctx.fillRect(x, 0, 1, Q);
+    ctx.fillStyle = '#ffffff';
+    for (let y = 3; y < Q; y += 12) for (let x = Q + ((y >> 2) % 2) * 4; x < S; x += 8) ctx.fillRect(x, y, 2, 1);
+    // Q3: SKIN (pure bright flat porcelain)
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, Q, Q, Q);
+    // Q4: METAL / BOOTS / BUCKLE (bright flat hand-drawn shine bands)
+    ctx.fillStyle = '#ebe8f5'; ctx.fillRect(Q, Q, Q, Q);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(Q + 5, Q + 6, Q - 10, 10); ctx.fillRect(Q + 12, Q + 22, Q - 24, 5);
+    ctx.fillStyle = '#c5bfd8'; ctx.fillRect(Q, Q + 46, Q, 18);
+
+    const tex = new THREE.CanvasTexture(cvs);
+    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.generateMipmaps = false;
+    tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+    return tex;
+  }
+
+  const WITCH_ATLAS = createWitchCrispAtlas();
+  const witchUniforms = {
+    uTime: { value: 0 },
+    uStepTime: { value: 0 },
+    uLightDir: { value: new THREE.Vector3(0.45, 0.72, 0.55).normalize() },
+    uMap: { value: WITCH_ATLAS },
+  };
+  const witchSkinnedVert = `
+    varying vec2 vUv; varying vec3 vColor; varying vec3 vWorldNormal;
+    #include <common>
+    #include <skinning_pars_vertex>
+    void main() {
+      vUv = uv; vColor = color;
+      #include <beginnormal_vertex>
+      #include <skinbase_vertex>
+      #include <skinnormal_vertex>
+      #include <begin_vertex>
+      #include <skinning_vertex>
+      vWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0);
+    }
+  `;
+  function createWitchPS1Mat() {
+    return new THREE.ShaderMaterial({
+      uniforms: { uMap: witchUniforms.uMap, uLightDir: witchUniforms.uLightDir },
+      vertexShader: witchSkinnedVert,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform vec3 uLightDir;
+        varying vec2 vUv; varying vec3 vColor; varying vec3 vWorldNormal;
+        void main() {
+          vec3 texCol = texture2D(uMap, vUv).rgb;
+          float ndl = dot(normalize(vWorldNormal), normalize(uLightDir));
+          float cel = ndl > 0.08 ? 1.18 : (ndl > -0.28 ? 1.04 : 0.90);
+          gl_FragColor = vec4(vColor * texCol * cel, 1.0);
+        }
+      `,
+      skinning: true, vertexColors: true, side: THREE.DoubleSide,
+    });
+  }
+  function createWitchOutlineMat(colorHex = 0x080612) {
+    return new THREE.ShaderMaterial({
+      uniforms: { uOutlineColor: { value: new THREE.Color(colorHex) }, uOutlineWidth: { value: 0.025 }, uStepTime: witchUniforms.uStepTime },
+      vertexShader: `
+        uniform float uOutlineWidth; uniform float uStepTime;
+        #include <common>
+        #include <skinning_pars_vertex>
+        float hash31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+        void main() {
+          #include <beginnormal_vertex>
+          #include <skinbase_vertex>
+          #include <skinnormal_vertex>
+          #include <begin_vertex>
+          #include <skinning_vertex>
+          float n1 = hash31(floor(position * 14.0) + vec3(uStepTime * 1.7));
+          float n2 = hash31(floor(position * 14.0) + vec3(uStepTime * 2.9 + 17.3));
+          transformed += normalize(objectNormal) * (uOutlineWidth * (0.8 + n1 * 0.5)) + vec3(n1 - 0.5, n2 - 0.5, (n1 - n2) * 0.5) * 0.008;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0);
+        }
+      `,
+      fragmentShader: `uniform vec3 uOutlineColor; void main() { gl_FragColor = vec4(uOutlineColor, 1.0); }`,
+      skinning: true, side: THREE.BackSide,
+    });
+  }
+
+  function buildNewWitchModel() {
+    const pal = { skin: 0xfff5f0, hair: 0x563f78, hairUnder: 0x8f56b5, body: 0x3c3259, trim: 0x9166c2, skirt: 0x4f3e78, belt: 0xffe047, upperLeg: 0x6f5596, boot: 0x2f2645, bootTrim: 0x9ef5ea, accent: 0xdfd4ff };
+    const { bones, skeleton } = createWitchSkeleton();
+    const b = new WitchSkinnedBuilder();
+
+    // Head & Neck
+    b.setZone('skin');
+    const latAngles = [-0.46, -0.32, -0.14, 0.04, 0.22, 0.37, 0.47];
+    const rings = latAngles.map((f) => {
+      const phi = f * Math.PI;
+      return WitchSkinnedBuilder.makeRing(0, HEAD_CY + Math.sin(phi) * HEAD_RY, 0, HEAD_RX * Math.cos(phi), HEAD_RZ * Math.cos(phi), 12, Math.PI / 12, 0.08);
+    });
+    b.addLoftRings(rings, pal.skin, (r) => (r === 0 ? [[WB.head, 0.85], [WB.neck, 0.15]] : [[WB.head, 1.0]]), true, true);
+    b.addLoftRings([
+      WitchSkinnedBuilder.makeRing(0, 1.22, 0, 0.115, 0.10, 6),
+      WitchSkinnedBuilder.makeRing(0, 1.29, 0, 0.088, 0.08, 6),
+      WitchSkinnedBuilder.makeRing(0, 1.36, 0, 0.100, 0.09, 6),
+    ], pal.skin, (r) => (r === 0 ? [[WB.chest, 0.7], [WB.neck, 0.3]] : r === 1 ? [[WB.neck, 0.75], [WB.head, 0.25]] : [[WB.head, 0.8], [WB.neck, 0.2]]), false, false);
+
+    // Hair cap + curtains + cat ears
+    b.setZone('hair');
+    const N = 16, capRX = HEAD_RX + 0.058, capRZ = HEAD_RZ + 0.058;
+    const getRimY = (i) => {
+      const dF = Math.min(i, N - i);
+      return dF === 0 ? HEAD_CY + 0.18 : dF === 1 ? HEAD_CY + 0.09 : dF === 2 ? HEAD_CY - 0.04 : HEAD_CY - 0.14;
+    };
+    const dome = [[], [], [], []], crownY = HEAD_CY + HEAD_RY + 0.05;
+    for (let i = 0; i < N; i++) {
+      const th = (i / N) * Math.PI * 2, sx = Math.sin(th), cz = Math.cos(th), dF = Math.min(i, N - i);
+      const dip = dF === 0 ? -0.055 : dF === 1 ? 0.025 : 0;
+      dome[0].push([sx * capRX * 0.32, crownY + dip * 0.85, cz * capRZ * 0.32]);
+      dome[1].push([sx * capRX * 0.84, HEAD_CY + HEAD_RY * 0.88 + dip * 0.4, cz * capRZ * 0.84]);
+      dome[2].push([sx * capRX * 1.03, HEAD_CY + 0.24, cz * capRZ * 1.01]);
+      const fl = dF <= 1 ? 1.01 : dF === 2 ? 1.04 : 1.06;
+      dome[3].push([sx * capRX * fl, getRimY(i), cz * capRZ * fl]);
+    }
+    const cv = dome.map((ring) => ring.map((p) => b.addVertex(p[0], p[1], p[2], pal.hair, [[WB.head, 1.0]])));
+    const apex = b.addVertex(0, crownY - 0.045, 0, pal.hair, [[WB.head, 1.0]]);
+    for (let i = 0; i < N; i++) b.addTri(apex, cv[0][(i + 1) % N], cv[0][i]);
+    for (let r = 0; r < 3; r++) for (let i = 0; i < N; i++) b.addQuad(cv[r][i], cv[r][(i + 1) % N], cv[r + 1][(i + 1) % N], cv[r + 1][i]);
+
+    const extCols = []; for (let ci = 2; ci <= 14; ci++) extCols.push(ci);
+    const extO = [extCols.map((ci) => cv[3][ci])], extI = [];
+    for (let tier = 1; tier <= 3; tier++) {
+      const t = tier / 3, oR = [], iR = [];
+      extCols.forEach((ci, idx) => {
+        const bp = dome[3][ci], isSF = ci <= 4 || ci >= 12;
+        const drop = isSF ? 0.86 : 0.80;
+        const zig = tier === 3 ? (idx % 2 === 0 ? -0.10 : 0.06) : 0;
+        const fl = 1.0 + t * 0.34;
+        const ox = bp[0] * fl, oz = bp[2] * (1 + t * 0.24) - (isSF ? 0 : t * 0.08), oy = bp[1] - drop * t + zig;
+        const wH = tier === 1 ? 0.35 : tier === 2 ? 0.72 : 1.0, wHd = 1 - wH;
+        const w = ci <= 4 ? [[WB.head, wHd], [WB.hairL, wH]] : ci >= 12 ? [[WB.head, wHd], [WB.hairR, wH]] : [[WB.head, wHd], [WB.hairBack, wH]];
+        oR.push(b.addVertex(ox, oy, oz, pal.hair, w));
+        iR.push(b.addVertex(ox * 0.86, oy + 0.015, oz * 0.86, pal.hairUnder, w));
+      });
+      extO.push(oR); extI.push(iR);
+    }
+    for (let t = 0; t < 3; t++) for (let k = 0; k < extCols.length - 1; k++) b.addQuad(extO[t][k], extO[t][k + 1], extO[t + 1][k + 1], extO[t + 1][k]);
+    for (let t = 0; t < 2; t++) for (let k = 0; k < extCols.length - 1; k++) b.addQuad(extI[t][k + 1], extI[t][k], extI[t + 1][k], extI[t + 1][k + 1]);
+    for (let k = 0; k < extCols.length - 1; k++) b.addQuad(extO[3][k], extO[3][k + 1], extI[2][k + 1], extI[2][k]);
+
+    [-1, 1].forEach((side) => {
+      const bone = side > 0 ? WB.earL : WB.earR, bx = side * 0.30, by = HEAD_CY + HEAD_RY + 0.01;
+      b.addSpike([[bx - side * 0.12, by - 0.03, 0.09], [bx + side * 0.14, by - 0.10, 0.07], [bx + side * 0.07, by - 0.09, -0.12], [bx - side * 0.09, by - 0.02, -0.09]], [bx + side * 0.16, by + 0.36, 0.01], pal.hair, [[WB.head, 0.35], [bone, 0.65]], [[bone, 1.0]]);
+    });
+
+    // Body, Skirt, Sleeves, Boots, Tail
+    b.setZone('cloth');
+    b.addLoftRings([
+      WitchSkinnedBuilder.makeRing(0, 0.80, 0, 0.23, 0.18, 8, Math.PI / 8),
+      WitchSkinnedBuilder.makeRing(0, 0.94, 0, 0.175, 0.145, 8, Math.PI / 8),
+      WitchSkinnedBuilder.makeRing(0, 1.06, 0.02, 0.21, 0.175, 8, Math.PI / 8),
+      WitchSkinnedBuilder.makeRing(0, 1.16, 0.02, 0.23, 0.185, 8, Math.PI / 8),
+      WitchSkinnedBuilder.makeRing(0, 1.25, 0, 0.185, 0.14, 8, Math.PI / 8),
+    ], (r) => (r === 4 ? pal.trim : pal.body), (r) => (r === 0 ? [[WB.hips, 0.9], [WB.spine, 0.1]] : r === 1 ? [[WB.hips, 0.35], [WB.spine, 0.65]] : r === 2 ? [[WB.spine, 0.55], [WB.chest, 0.45]] : r === 3 ? [[WB.chest, 0.9], [WB.spine, 0.1]] : [[WB.chest, 0.8], [WB.neck, 0.2]]), true, true);
+
+    b.addLoftRings([
+      WitchSkinnedBuilder.makeRing(0, 0.94, 0, 0.195, 0.16, 10),
+      WitchSkinnedBuilder.makeRing(0, 0.84, 0, 0.30, 0.25, 10),
+      WitchSkinnedBuilder.makeRing(0, 0.68, 0, 0.43, 0.35, 10),
+    ], (r) => (r === 0 ? pal.belt : pal.skirt), (r, i, p) => (r === 0 ? [[WB.hips, 0.72], [WB.spine, 0.28]] : r === 1 ? [[WB.hips, 0.85], [WB.spine, 0.15]] : [[WB.hips, 0.68], [p[0] >= 0 ? WB.upperLegL : WB.upperLegR, 0.32]]), false, false);
+
+    [-1, 1].forEach((side) => {
+      b.setZone('cloth');
+      const sh = side > 0 ? WB.shoulderL : WB.shoulderR, ua = side > 0 ? WB.upperArmL : WB.upperArmR, la = side > 0 ? WB.lowerArmL : WB.lowerArmR, ha = side > 0 ? WB.handL : WB.handR;
+      b.addLoftRings([
+        WitchSkinnedBuilder.makeRing(side * 0.21, 1.21, 0, 0.088, 0.085, 6),
+        WitchSkinnedBuilder.makeRing(side * 0.35, 1.12, 0.005, 0.082, 0.080, 6),
+        WitchSkinnedBuilder.makeRing(side * 0.49, 1.03, 0.01, 0.105, 0.100, 6),
+        WitchSkinnedBuilder.makeRing(side * 0.60, 0.94, 0.015, 0.165, 0.150, 6),
+        WitchSkinnedBuilder.makeRing(side * 0.70, 0.86, 0.02, 0.215, 0.185, 6),
+      ], (r) => (r === 4 ? pal.trim : pal.body), (r) => (r === 0 ? [[WB.chest, 0.4], [sh, 0.35], [ua, 0.25]] : r === 1 ? [[ua, 0.9], [la, 0.1]] : r === 2 ? [[ua, 0.5], [la, 0.5]] : r === 3 ? [[la, 0.85], [ua, 0.15]] : [[la, 0.8], [ha, 0.2]]), true, true);
+      b.setZone('skin');
+      const wx = side * 0.70, wy = 0.85, wz = 0.02;
+      b.addSpike([[wx - side * 0.035, wy + 0.02, wz + 0.055], [wx + side * 0.06, wy - 0.01, wz + 0.048], [wx + side * 0.05, wy - 0.02, wz - 0.055], [wx - side * 0.045, wy + 0.01, wz - 0.048]], [wx + side * 0.11, wy - 0.11, wz + 0.018], pal.skin, [[la, 0.35], [ha, 0.65]], [[ha, 1.0]]);
+    });
+
+    b.setZone('metal');
+    [-1, 1].forEach((side) => {
+      const ul = side > 0 ? WB.upperLegL : WB.upperLegR, ll = side > 0 ? WB.lowerLegL : WB.lowerLegR, ft = side > 0 ? WB.footL : WB.footR;
+      b.addLoftRings([
+        WitchSkinnedBuilder.makeRing(side * 0.135, 0.79, 0, 0.135, 0.132, 6, Math.PI / 6),
+        WitchSkinnedBuilder.makeRing(side * 0.150, 0.62, 0.005, 0.145, 0.140, 6, Math.PI / 6),
+        WitchSkinnedBuilder.makeRing(side * 0.175, 0.48, 0.01, 0.135, 0.132, 6, Math.PI / 6),
+        WitchSkinnedBuilder.makeRing(side * 0.195, 0.30, 0.015, 0.175, 0.175, 6, Math.PI / 6),
+        WitchSkinnedBuilder.makeRing(side * 0.215, 0.12, 0.025, 0.215, 0.240, 6, Math.PI / 6),
+        WitchSkinnedBuilder.makeRing(side * 0.225, 0.00, 0.04, 0.235, 0.285, 6, Math.PI / 6),
+      ], (r) => (r <= 2 ? pal.upperLeg : r === 4 ? pal.bootTrim : pal.boot), (r) => (r === 0 ? [[WB.hips, 0.45], [ul, 0.55]] : r === 1 ? [[ul, 0.9], [ll, 0.1]] : r === 2 ? [[ul, 0.45], [ll, 0.55]] : r === 3 ? [[ll, 0.85], [ft, 0.15]] : r === 4 ? [[ll, 0.3], [ft, 0.7]] : [[ft, 1.0]]), true, true);
+    });
+
+    b.setZone('hair');
+    const tPts = [[0, 0.80, -0.18, 0.056], [0, 0.74, -0.38, 0.058], [0, 0.84, -0.58, 0.064], [0, 1.06, -0.68, 0.068], [0, 1.26, -0.60, 0.072], [0, 1.36, -0.48, 0.022]];
+    b.addLoftRings(tPts.map(([x, y, z, r]) => WitchSkinnedBuilder.makeRing(x, y, z, r, r, 5, Math.PI / 5)), (r) => (r >= 4 ? pal.accent : pal.hair), (r) => (r === 0 ? [[WB.hips, 0.65], [WB.tail1, 0.35]] : r === 1 ? [[WB.tail1, 0.75], [WB.tail2, 0.25]] : r === 2 ? [[WB.tail2, 0.75], [WB.tail3, 0.25]] : r === 3 ? [[WB.tail3, 0.75], [WB.tail4, 0.25]] : [[WB.tail4, 1.0]]), true, true);
+
+    // Big floppy Witch Hat seated low
+    b.setZone('cloth');
+    const brimO = [], brimI = [];
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + Math.PI / 10, cos = Math.cos(a), sin = Math.sin(a);
+      const tiltY = -sin * 0.14 - cos * 0.06 + Math.sin(a * 2) * 0.07;
+      brimO.push([cos * 1.38, 2.00 + tiltY, -0.06 + sin * 1.26]);
+      brimI.push([cos * 0.54, 2.08 + tiltY * 0.35, -0.05 + sin * 0.50]);
+    }
+    b.addLoftRings([brimI, brimO], pal.body, () => [[WB.head, 0.88], [WB.headAcc, 0.12]], false, false);
+    b.addLoftRings([brimO, brimO.map((p) => [p[0], p[1] - 0.045, p[2]]), brimI.map((p) => [p[0], p[1] - 0.045, p[2]])], pal.trim, () => [[WB.head, 0.88], [WB.headAcc, 0.12]], false, false);
+    b.addLoftRings([
+      WitchSkinnedBuilder.makeRing(0.0, 2.05, -0.05, 0.56, 0.52, 8),
+      WitchSkinnedBuilder.makeRing(-0.02, 2.22, -0.07, 0.52, 0.48, 8),
+      WitchSkinnedBuilder.makeRing(-0.06, 2.54, -0.10, 0.42, 0.39, 8, 0.12),
+      WitchSkinnedBuilder.makeRing(-0.18, 2.94, -0.16, 0.27, 0.25, 8, 0.26),
+      WitchSkinnedBuilder.makeRing(-0.42, 3.30, -0.24, 0.13, 0.12, 8, 0.42),
+      WitchSkinnedBuilder.makeRing(-0.76, 3.54, -0.32, 0.02, 0.02, 8, 0.55),
+    ], (r) => (r === 1 ? pal.belt : pal.body), (r) => (r <= 1 ? [[WB.head, 0.96], [WB.headAcc, 0.04]] : r === 2 ? [[WB.head, 0.72], [WB.headAcc, 0.28]] : r === 3 ? [[WB.head, 0.40], [WB.headAcc, 0.60]] : r === 4 ? [[WB.head, 0.14], [WB.headAcc, 0.86]] : [[WB.headAcc, 1.0]]), false, true);
+    b.setZone('metal');
+    b.addPolyChunk(0.0, 2.16, 0.46, 0.13, 0.11, 0.06, 0, pal.belt, [[WB.head, 1.0]], 0);
+
+    const geo = b.build();
+    const group = new THREE.Group();
+    const mesh = new THREE.SkinnedMesh(geo, createWitchPS1Mat());
+    mesh.frustumCulled = false;
+    mesh.add(bones[0]);
+    mesh.updateMatrixWorld(true);
+    mesh.bind(skeleton);
+    group.add(mesh);
+
+    const outline = new THREE.SkinnedMesh(geo, createWitchOutlineMat(0x080612));
+    outline.frustumCulled = false;
+    outline.bind(skeleton, mesh.bindMatrix);
+    group.add(outline);
+
+    return { group, mesh, bones, skeleton };
+  }
+
+  const witchRig = buildNewWitchModel();
   const witchRoot = new THREE.Group();
   const witchBody = new THREE.Group();
+  witchRig.group.scale.setScalar(0.95);
+  witchBody.add(witchRig.group);
   witchRoot.add(witchBody);
-
-  for (const side of [-1, 1]) {
-    const leg = new THREE.Group(); leg.position.set(side * 0.20, 0.54, 0); witchBody.add(leg);
-    addPart(leg, new THREE.CylinderGeometry(0.105, 0.115, 0.26, 7), matPaper, [0, -0.09, 0], null, 'red', 1.08);
-    addPart(leg, new THREE.TorusGeometry(0.115, 0.022, 5, 10), matRibbon, [0, -0.14, 0], [Math.PI/2, 0, 0], null);
-    addPart(leg, new THREE.CylinderGeometry(0.14, 0.25, 0.42, 7), matInk, [0, -0.35, 0], null, 'white', 1.07);
-  }
-  const torso = new THREE.Group(); torso.position.y = 0.54; witchBody.add(torso);
-  addPart(torso, new THREE.ConeGeometry(0.62, 0.52, 9), matPlum, [0, 0.20, 0], null, 'white', 1.05);
-  addPart(torso, new THREE.CylinderGeometry(0.54, 0.61, 0.08, 9), matPaper, [0, -0.03, 0], null, 'red', 1.04);
-  addPart(torso, new THREE.CylinderGeometry(0.18, 0.20, 0.13, 8), matRibbon, [0, 0.45, 0], null, 'white', 1.07);
-  addPart(torso, new THREE.CylinderGeometry(0.31, 0.17, 0.46, 8), matInk, [0, 0.72, 0], null, 'white', 1.06);
-  addPart(torso, new THREE.CylinderGeometry(0.15, 0.16, 0.07, 7), matRibbon, [0, 0.97, 0], null, 'white', 1.08);
-
-  const armL = new THREE.Group(); armL.position.set(-0.34, 0.88, 0);
-  const armR = new THREE.Group(); armR.position.set( 0.34, 0.88, 0);
-  torso.add(armL, armR);
-  for (const [arm, side] of [[armL, -1], [armR, 1]]) {
-    addPart(arm, new THREE.DodecahedronGeometry(0.14, 0), matInk, [0, 0, 0], null, 'white', 1.09);
-    addPart(arm, new THREE.CylinderGeometry(0.09, 0.23, 0.40, 7), matInk, [side * 0.11, -0.36, 0], [0, 0, side * 0.22], 'white', 1.07);
-  }
-
-  const headGroup = new THREE.Group(); headGroup.position.set(0, 1.41, 0); torso.add(headGroup);
-  addPart(headGroup, new THREE.SphereGeometry(0.47, 10, 8), matVoidHead, [0, 0, 0], null, 'white', 1.04);
-
-  const glassesGroup = new THREE.Group(); glassesGroup.position.set(0, -0.02, 0.54); headGroup.add(glassesGroup);
-  const rimGeo = new THREE.TorusGeometry(0.248, 0.026, 6, 16);
-  const rimMat = new THREE.MeshBasicMaterial({ color: 0x8ea8ff, wireframe: true });
-  const rimL = new THREE.Mesh(rimGeo, rimMat); rimL.position.set(-0.262, 0, 0);
-  const rimR = new THREE.Mesh(rimGeo, rimMat); rimR.position.set( 0.262, 0, 0);
-  const lensTint = new THREE.MeshBasicMaterial({ color: 0x8ea8ff, transparent: true, opacity: 0.14, depthWrite: false });
-  const lensL = new THREE.Mesh(new THREE.CircleGeometry(0.235, 14), lensTint); lensL.position.set(-0.262, 0, -0.012);
-  const lensR = new THREE.Mesh(new THREE.CircleGeometry(0.235, 14), lensTint); lensR.position.set( 0.262, 0, -0.012);
-  const eyePlaneL = new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.37), matEyeL); eyePlaneL.position.set(-0.262, 0, -0.002);
-  const eyePlaneR = new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.37), matEyeR); eyePlaneR.position.set( 0.262, 0, -0.002);
-  const mouthPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), matMouth); mouthPlane.position.set(0, -0.22, -0.002);
-  const gBridge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.028, 0.028), rimMat);
-  glassesGroup.add(rimL, rimR, lensL, lensR, eyePlaneL, eyePlaneR, mouthPlane, gBridge);
-
-  const hairGroup = new THREE.Group(); headGroup.add(hairGroup);
-  addPart(hairGroup, new THREE.SphereGeometry(0.58, 9, 7, 0, Math.PI * 2, 0, Math.PI * 0.62), matInk, [0, 0.09, -0.04], null, 'white', 1.05);
-  addPart(hairGroup, new THREE.ConeGeometry(0.25, 0.45, 4), matInk, [ 0.00, 0.35, 0.46], [ 0.24, 0, Math.PI], 'white', 1.08);
-  addPart(hairGroup, new THREE.ConeGeometry(0.28, 0.56, 4), matInk, [-0.29, 0.29, 0.40], [ 0.18, 0, Math.PI - 0.30], 'white', 1.08);
-  addPart(hairGroup, new THREE.ConeGeometry(0.28, 0.56, 4), matInk, [ 0.29, 0.29, 0.40], [ 0.18, 0, Math.PI + 0.30], 'white', 1.08);
-  for (const side of [-1, 1]) {
-    addPart(hairGroup, new THREE.ConeGeometry(0.32, 1.14, 5), matInk, [side * 0.56, -0.18, 0.14], [0.06, 0, Math.PI + side * 0.26], 'white', 1.06);
-    addPart(hairGroup, new THREE.ConeGeometry(0.36, 1.02, 5), matInk, [side * 0.76,  0.08, -0.14], [0, 0, Math.PI + side * 0.78], 'white', 1.06);
-    addPart(hairGroup, new THREE.ConeGeometry(0.34, 1.02, 5), matInk, [side * 0.70, -0.36, -0.18], [0, 0, Math.PI + side * 0.55], 'white', 1.06);
-  }
-  addPart(hairGroup, new THREE.ConeGeometry(0.56, 1.34, 5), matInk, [0, -0.26, -0.49], [-0.18, 0, Math.PI], 'white', 1.06);
-
-  const hatGroup = new THREE.Group(); hatGroup.position.set(0, 0.52, -0.15); hatGroup.rotation.set(-0.28, 0, -0.10); headGroup.add(hatGroup);
-  addPart(hatGroup, new THREE.CylinderGeometry(0.62, 1.08, 0.09, 9), matPlum, [0, 0, 0], null, 'white', 1.04);
-  addPart(hatGroup, new THREE.CylinderGeometry(0.47, 0.52, 0.14, 9), matRibbon, [0, 0.10, 0], null, 'white', 1.06);
-  addPart(hatGroup, new THREE.CylinderGeometry(0.25, 0.48, 0.50, 8), matPlum, [0, 0.40, 0], null, 'white', 1.06);
-  const hatTip = new THREE.Group(); hatTip.position.set(0.06, 0.62, -0.04); hatTip.rotation.set(-0.24, 0, -0.60); hatGroup.add(hatTip);
-  addPart(hatTip, new THREE.ConeGeometry(0.25, 0.68, 7), matPlum, [0, 0.28, 0], null, 'white', 1.07);
-  const starCharm = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), matGoldWire);
-  starCharm.position.set(0.05, 0.58, 0.06); hatTip.add(starCharm);
-
-  witchRoot.position.set(0, 0.08, -0.55);
+  // Safe proxy nodes for any legacy references
+  const headGroup = new THREE.Group();
+  const armL = new THREE.Group();
+  const armR = new THREE.Group();
+  const starCharm = new THREE.Group();
+  witchRoot.position.set(0.0, 0.04, -1.25);
   scene.add(witchRoot);
+
+  function animateWitchRig(tSec, bounceVal) {
+    witchRig.bones.forEach((bn) => { bn.position.copy(bn.userData.restPos); bn.rotation.copy(bn.userData.restRot); });
+    const b = witchRig.bones;
+    const boost = 1.0 + Math.min(1.5, (bounceVal || 0) * 3.0);
+    const swirl = tSec * 2.8 * (1.0 + (bounceVal || 0) * 0.8);
+    const sway = Math.sin(tSec * 1.4);
+    b[WB.hips].position.y += Math.sin(swirl) * 0.032 + (bounceVal || 0) * 0.18;
+    b[WB.hips].rotation.y = -0.18 + sway * 0.18;
+    b[WB.spine].rotation.x = 0.14 + Math.sin(swirl) * 0.05;
+    b[WB.chest].rotation.z = sway * 0.10;
+    b[WB.head].rotation.z = -sway * 0.14;
+    b[WB.head].rotation.y = 0.16 - sway * 0.16;
+    b[WB.upperArmR].rotation.set(-0.85 + Math.sin(swirl) * 0.24 * boost, -0.35 + Math.cos(swirl) * 0.28, 0.24);
+    b[WB.lowerArmR].rotation.set(-0.55 + Math.cos(swirl) * 0.28, 0, 0.22);
+    b[WB.handR].rotation.z = Math.sin(swirl * 2.0) * 0.38;
+    b[WB.upperArmL].rotation.set(-0.55 - Math.cos(swirl * 0.7) * 0.18 * boost, 0.26, -0.32 + Math.sin(swirl * 0.7) * 0.14);
+    b[WB.lowerArmL].rotation.set(-0.62 + Math.sin(swirl * 0.7) * 0.20, 0, -0.18);
+    b[WB.handL].rotation.x = Math.sin(swirl * 1.4) * 0.30;
+    b[WB.headAcc].rotation.z = -sway * 0.22 - Math.sin(swirl) * 0.12;
+    b[WB.headAcc].rotation.x = Math.cos(swirl) * 0.10;
+    b[WB.earL].rotation.z = -0.12 + sway * 0.10;
+    b[WB.earR].rotation.z = 0.12 + sway * 0.10;
+    b[WB.hairL].rotation.z = -sway * 0.14;
+    b[WB.hairR].rotation.z = -sway * 0.14;
+    b[WB.hairBack].rotation.x = 0.12 + Math.sin(swirl) * 0.08;
+    b[WB.tail1].rotation.y = Math.sin(tSec * 2.6) * 0.36;
+    b[WB.tail2].rotation.y = Math.sin(tSec * 2.6 - 0.6) * 0.42;
+    b[WB.tail3].rotation.y = Math.sin(tSec * 2.6 - 1.2) * 0.44;
+    b[WB.tail4].rotation.y = Math.sin(tSec * 2.6 - 1.8) * 0.46;
+  }
 
   // =========================================================================
   // 7. DIORAMA FLOOR WITH BAKED-IN LEDGER (COINS, ACT, STOCK, BREWS/COLLECTS)
@@ -940,16 +1334,208 @@
   const shopGroup = new THREE.Group();
   scene.add(shopGroup);
 
-  // Extended clean diorama plinth so the front floor apron cleanly displays the live ledger
-  addPart(shopGroup, new THREE.BoxGeometry(8.2, 0.64, 8.8), matStone, [0, -0.34, 0.95], null, 'red', 1.01);
-  const floorWire = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 7.0, 8, 8), matRedWire);
-  floorWire.rotation.x = -Math.PI / 2; floorWire.position.set(0, 0.015, 0.2);
+  // Flat, non-blurred hand-drawn shop floor & wall textures (zero gradients/blur)
+  function makeHandDrawnFloorTex() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.fillStyle = '#1b1830'; g.fillRect(0, 0, 128, 128);
+    // Crisp flat hand-drawn flagstone seams (subtle, low visual noise)
+    g.fillStyle = '#241f3d';
+    g.fillRect(2, 2, 60, 60); g.fillRect(66, 2, 60, 60);
+    g.fillRect(2, 66, 60, 60); g.fillRect(66, 66, 60, 60);
+    g.fillStyle = '#2d274c';
+    g.fillRect(6, 6, 18, 2); g.fillRect(72, 70, 22, 2);
+    const t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.generateMipmaps = false;
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 4);
+    return t;
+  }
+  function makeHandDrawnWallTex() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.fillStyle = '#141126'; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = '#1c1836';
+    for (let y = 0; y < 128; y += 32) g.fillRect(0, y, 128, 2);
+    g.fillStyle = '#211c3f';
+    g.fillRect(8, 36, 48, 24); g.fillRect(70, 68, 48, 24);
+    const t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.generateMipmaps = false;
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 2);
+    return t;
+  }
+  const flatFloorMat = new THREE.MeshBasicMaterial({ map: makeHandDrawnFloorTex() });
+  const flatWallMat  = new THREE.MeshBasicMaterial({ map: makeHandDrawnWallTex() });
+
+  // Larger, more spacious store plinth (12.6 x 11.2) with crisp silhouette edge & zero noisy floor grid
+  const shopPlinth = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.64, 11.2), flatFloorMat);
+  shopPlinth.position.set(0, -0.34, 0.45);
+  shopGroup.add(shopPlinth);
+  const plinthEdge = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(12.64, 0.66, 11.24)),
+    new THREE.LineBasicMaterial({ color: 0x7dd3c8, transparent: true, opacity: 0.65 })
+  );
+  plinthEdge.position.copy(shopPlinth.position);
+  shopGroup.add(plinthEdge);
+  const floorWire = new THREE.Group();
+  floorWire.visible = false;
   shopGroup.add(floorWire);
 
+  // =========================================================================
+  // 7B. LARGE TRANSPARENT FOREGROUND DATA-STREAM HIGHWAY (PASS + ENTER)
+  // =========================================================================
+  function createNumericStreamTexture() {
+    const cvs = document.createElement('canvas');
+    cvs.width = 512; cvs.height = 160;
+    const ctx = cvs.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    // Fully transparent background — only crisp hand-drawn numeric-shaded glyphs & subtle lane rules!
+    ctx.clearRect(0, 0, 512, 160);
+    ctx.fillStyle = 'rgba(125, 211, 200, 0.16)';
+    for (let x = 0; x < 512; x += 28) ctx.fillRect(x, 79, 14, 2);
+    const tokens = ['01', '3.14', '0x7F', '∑', '∞', '∂t', '0.618', '2.71', '1/0', 'f(x)', 'Ψ', '∇×E', '0011', 'e^iπ', 'Δx'];
+    const rowY = [22, 50, 80, 110, 138];
+    const rowShade = ['rgba(125,211,200,0.34)', 'rgba(165,180,252,0.58)', 'rgba(158,245,234,0.82)', 'rgba(196,181,253,0.58)', 'rgba(125,211,200,0.34)'];
+    ctx.font = 'bold 15px monospace';
+    ctx.textBaseline = 'middle';
+    rowY.forEach((ry, ri) => {
+      ctx.fillStyle = rowShade[ri];
+      let x = (ri * 41) % 64;
+      let ti = ri * 3;
+      while (x < 512) {
+        const tok = tokens[ti % tokens.length];
+        ctx.fillText(tok, x, ry);
+        x += 42 + (ti % 3) * 16;
+        ti++;
+      }
+    });
+    const tex = new THREE.CanvasTexture(cvs);
+    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.generateMipmaps = false;
+    tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2.8, 1);
+    return tex;
+  }
+
+  function makeBr3wPixelFnSprite(sym, fgHex, borderHex) {
+    const c = document.createElement('canvas'); c.width = 144; c.height = 60;
+    const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 144, 60);
+    ctx.fillStyle = 'rgba(11, 9, 24, 0.72)';
+    ctx.fillRect(6, 8, 132, 44);
+    ctx.strokeStyle = borderHex;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(7, 9, 130, 42);
+    ctx.font = 'bold 26px monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = fgHex;
+    ctx.fillText(sym, 72, 31);
+    const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.generateMipmaps = false;
+    return tex;
+  }
+
+  const dataStreamGroup = new THREE.Group();
+  shopGroup.add(dataStreamGroup);
+  const numericStreamTex = createNumericStreamTexture();
+  // Large transparent foreground highway in front of the expanded store
+  const streamBelt = new THREE.Mesh(
+    new THREE.PlaneGeometry(17.5, 2.35),
+    new THREE.MeshBasicMaterial({ map: numericStreamTex, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthWrite: false })
+  );
+  streamBelt.rotation.x = -Math.PI / 2;
+  streamBelt.position.set(0.0, 0.04, 6.25);
+  dataStreamGroup.add(streamBelt);
+
+  // Transparent entry branch turning up into the store
+  const branchTex = createNumericStreamTexture();
+  branchTex.repeat.set(1.0, 0.7);
+  const branchMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.75, 3.65),
+    new THREE.MeshBasicMaterial({ map: branchTex, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false })
+  );
+  branchMesh.rotation.x = -Math.PI / 2;
+  branchMesh.position.set(0.0, 0.042, 3.25);
+  dataStreamGroup.add(branchMesh);
+
+  // Clean minimal transparent highway rails
+  const railPts = [
+    new THREE.Vector3(-8.75, 0.05, 5.08), new THREE.Vector3(8.75, 0.05, 5.08),
+    new THREE.Vector3(-8.75, 0.05, 7.42), new THREE.Vector3(8.75, 0.05, 7.42),
+    new THREE.Vector3(-0.88, 0.05, 5.08), new THREE.Vector3(-0.88, 0.05, 1.45),
+    new THREE.Vector3( 0.88, 0.05, 5.08), new THREE.Vector3( 0.88, 0.05, 1.45),
+  ];
+  dataStreamGroup.add(new THREE.LineSegments(
+    new THREE.BufferGeometry().setFromPoints(railPts),
+    new THREE.LineBasicMaterial({ color: 0x7dd3c8, transparent: true, opacity: 0.45 })
+  ));
+
+  // Math/physics functions: some pass straight along the foreground highway, some turn up & enter the shop!
+  const br3wStreamFns = ['∞', 'E=mc²', 'B(t)', 'f(x)', 'Ψ(x)', '1/0', '∑n', '∂/∂t', 'e^iπ', '∇·B=0', 'λ(x)', '∫dt'].map((sym, idx) => {
+    const turnsIn = (idx % 3 === 0); // 1/3 enter the shop, 2/3 cruise cleanly past on the highway
+    const isMint = idx % 2 === 0;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeBr3wPixelFnSprite(sym, turnsIn ? '#ffe047' : (isMint ? '#7dd3c8' : '#c4b5fd'), turnsIn ? '#ffe047' : '#8ea8ff'),
+      transparent: true, depthWrite: false,
+    }));
+    spr.scale.set(1.15, 0.48, 1);
+    spr.userData = { offset: idx / 12, turnsIn, laneZ: 5.55 + (idx % 3) * 0.62 };
+    dataStreamGroup.add(spr);
+    return spr;
+  });
+
   // BAKED-IN DIORAMA FLOOR LEDGER (Front apron, zero DOM HUD!)
-  // Walls
-  addPart(shopGroup, new THREE.BoxGeometry(7.6, 3.45, 0.24), matInk, [0, 1.72, -3.25], null, 'red', 1.01);
-  addPart(shopGroup, new THREE.BoxGeometry(0.24, 3.45, 6.8), matInk, [-3.78, 1.72, 0.15], null, 'red', 1.01);
+  // Expanded flat hand-drawn cutaway walls (larger store, less noise)
+  const backWallMesh = new THREE.Mesh(new THREE.BoxGeometry(12.4, 4.35, 0.26), flatWallMat);
+  backWallMesh.position.set(0, 2.18, -5.05);
+  shopGroup.add(backWallMesh);
+  const leftWallMesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 4.35, 10.9), flatWallMat);
+  leftWallMesh.position.set(-6.18, 2.18, 0.35);
+  shopGroup.add(leftWallMesh);
+
+  // Wall-Projected Hover Text Display (projected cleanly on Back Wall + Left Wall instead of floating room sprites)
+  const hoverWallCvs = document.createElement('canvas');
+  hoverWallCvs.width = 768; hoverWallCvs.height = 144;
+  const hoverWallCtx = hoverWallCvs.getContext('2d');
+  const hoverWallTex = new THREE.CanvasTexture(hoverWallCvs);
+  hoverWallTex.magFilter = THREE.NearestFilter; hoverWallTex.minFilter = THREE.NearestFilter; hoverWallTex.generateMipmaps = false;
+  const backWallHoverProj = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.8, 1.25),
+    new THREE.MeshBasicMaterial({ map: hoverWallTex, transparent: true, opacity: 0.96, depthWrite: false })
+  );
+  backWallHoverProj.position.set(0.0, 1.55, -4.88);
+  shopGroup.add(backWallHoverProj);
+
+  const leftWallHoverProj = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.6, 1.05),
+    new THREE.MeshBasicMaterial({ map: hoverWallTex, transparent: true, opacity: 0.92, depthWrite: false })
+  );
+  leftWallHoverProj.rotation.y = Math.PI / 2;
+  leftWallHoverProj.position.set(-6.00, 2.35, 0.55);
+  shopGroup.add(leftWallHoverProj);
+
+  let _lastWallHoverKey = '';
+  function drawWallHoverProjection(title, subtitle, colorHex) {
+    const key = title + '|' + subtitle + '|' + colorHex;
+    if (key === _lastWallHoverKey) return;
+    _lastWallHoverKey = key;
+    hoverWallCtx.clearRect(0, 0, 768, 144);
+    if (!title) { hoverWallTex.needsUpdate = true; return; }
+    hoverWallCtx.imageSmoothingEnabled = false;
+    hoverWallCtx.fillStyle = 'rgba(10, 8, 22, 0.55)';
+    hoverWallCtx.fillRect(16, 14, 736, 116);
+    hoverWallCtx.strokeStyle = colorHex || '#7dd3c8';
+    hoverWallCtx.lineWidth = 4;
+    hoverWallCtx.strokeRect(18, 16, 732, 112);
+    hoverWallCtx.font = '700 44px "Silkscreen", "Courier New", monospace';
+    hoverWallCtx.textAlign = 'center'; hoverWallCtx.textBaseline = 'middle';
+    hoverWallCtx.fillStyle = colorHex || '#7dd3c8';
+    hoverWallCtx.fillText(title, 384, subtitle ? 56 : 74);
+    if (subtitle) {
+      hoverWallCtx.font = '700 22px "Silkscreen", "Courier New", monospace';
+      hoverWallCtx.fillStyle = '#e6e2f5';
+      hoverWallCtx.fillText(subtitle, 384, 102);
+    }
+    hoverWallTex.needsUpdate = true;
+  }
 
   // 1. 3D BACK WALL HUD (CR, ACT, SHELF, RATE, STREAK behind the witch)
   const wallCanvas = document.createElement('canvas');
@@ -961,7 +1547,7 @@
     new THREE.PlaneGeometry(6.6, 1.80),
     makeLightTextMat(wallTex, 0.99)
   );
-  backWallHud.position.set(0.0, 2.52, -3.02);
+  backWallHud.position.set(0.0, 3.25, -4.86);
   backWallHud.renderOrder = 6;
   textScene.add(backWallHud);
 
@@ -1053,7 +1639,7 @@
   allPixelRedraws.push(() => drawFloorLedger(true));
 
   // --- SHOP COUNTER ---
-  const counterGrp = new THREE.Group(); counterGrp.position.set(0, 0.02, 0.68); shopGroup.add(counterGrp);
+  const counterGrp = new THREE.Group(); counterGrp.position.set(0, 0.02, 0.45); shopGroup.add(counterGrp);
   addPart(counterGrp, new THREE.BoxGeometry(3.4, 0.96, 0.88), matCounter, [0, 0.48, 0], null, 'red', 1.02);
   addPart(counterGrp, new THREE.BoxGeometry(3.56, 0.12, 1.02), matPlum, [0, 0.98, 0], null, 'white', 1.02);
   const bellMesh = addPart(counterGrp, new THREE.ConeGeometry(0.16, 0.16, 7), matGold, [0.45, 1.12, 0.12], null, 'white', 1.09);
@@ -1133,7 +1719,7 @@
   });
 
   // --- SCULPTED CAULDRON + VISUAL TEMP ---
-  const cauldronGrp = new THREE.Group(); cauldronGrp.position.set(-2.35, 0.04, 1.35); shopGroup.add(cauldronGrp);
+  const cauldronGrp = new THREE.Group(); cauldronGrp.position.set(-4.05, 0.04, 1.65); shopGroup.add(cauldronGrp);
 
   addPart(cauldronGrp, new THREE.CylinderGeometry(0.07, 0.07, 1.05, 5), matLog, [0, 0.07, 0], [0, 0.4, Math.PI / 2], null);
   addPart(cauldronGrp, new THREE.CylinderGeometry(0.07, 0.07, 1.05, 5), matLog, [0, 0.07, 0], [0, -0.5, Math.PI / 2], null);
@@ -1181,7 +1767,7 @@
   registerHit(caulHit, 'brew');
 
   // --- LARGER INTERACTIVE SHROOM PLANTER ---
-  const planterGrp = new THREE.Group(); planterGrp.position.set(2.55, 0.04, 0.95); shopGroup.add(planterGrp);
+  const planterGrp = new THREE.Group(); planterGrp.position.set(4.15, 0.04, 1.15); shopGroup.add(planterGrp);
   addPart(planterGrp, new THREE.BoxGeometry(1.7, 0.56, 1.7), matPlanter, [0, 0.28, 0], null, 'red', 1.03);
   const shrooms = [];
   [[-0.45,0.56,-0.38],[0.40,0.56,-0.28],[0,0.56,0.16],[-0.40,0.56,0.44],[0.45,0.56,0.42],[0.02,0.56,-0.46]].forEach(([sx, sy, sz], i) => {
@@ -1211,6 +1797,154 @@
   lblRng3D.position.set(1.42, 2.48, 0.76);
   textScene.add(lblRng3D);
 
+
+  // =========================================================================
+  // 7B. GROWABLE 3D UPGRADE STATIONS (ENVIRONMENT GROWS + NEW CLICKABLES!)
+  // =========================================================================
+  const stationBounces = { herb: 0, spore: 0, charm: 0, relic: 0, still: 0, cat: 0, bell: 0, aether: 0 };
+  const stationCd = { aether: 0, bell: 0, cat: 0, still: 0 };
+  const unlockedToastSent = {};
+
+  // --- PLANTER 2: MOONHERB TERRARIUM (planter >= 1) ---
+  const herbPlanterGrp = new THREE.Group();
+  herbPlanterGrp.position.set(4.55, 0.04, -1.25);
+  herbPlanterGrp.visible = false;
+  shopGroup.add(herbPlanterGrp);
+  addPart(herbPlanterGrp, new THREE.BoxGeometry(1.32, 0.50, 1.32), matPlanter, [0, 0.25, 0], null, 'mint', 1.03);
+  const herbFronds = [];
+  [[-0.32,0.50,-0.28],[0.30,0.50,-0.22],[0,0.50,0.06],[-0.28,0.50,0.32],[0.32,0.50,0.30]].forEach(([hx, hy, hz], i) => {
+    const fg = new THREE.Group(); fg.position.set(hx, hy, hz);
+    addPart(fg, new THREE.ConeGeometry(0.14, 0.48 + (i % 2) * 0.12, 5), matMintWire, [0, 0.24, 0], [0.12, i * 1.1, 0.14], null);
+    addPart(fg, new THREE.OctahedronGeometry(0.11, 0), matShroomB, [0, 0.48, 0], null, 'white', 1.08);
+    herbPlanterGrp.add(fg); herbFronds.push(fg);
+  });
+  const herbHit = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.45, 1.55), new THREE.MeshBasicMaterial({ visible: false }));
+  herbHit.position.set(0, 0.70, 0); herbPlanterGrp.add(herbHit);
+  registerHit(herbHit, 'harvest_herb');
+
+  // --- PLANTER 3: STARSPORE CRYSTAL BED (planter >= 3) ---
+  const sporePlanterGrp = new THREE.Group();
+  sporePlanterGrp.position.set(4.55, 0.04, -3.25);
+  sporePlanterGrp.visible = false;
+  shopGroup.add(sporePlanterGrp);
+  addPart(sporePlanterGrp, new THREE.CylinderGeometry(0.68, 0.78, 0.52, 6), matCauldron, [0, 0.26, 0], null, 'gold', 1.04);
+  const sporeCrystals = [];
+  [[-0.26,0.52,-0.18],[0.26,0.52,-0.16],[0,0.52,0.22],[0.02,0.52,-0.28]].forEach(([sx, sy, sz], i) => {
+    const cg = new THREE.Group(); cg.position.set(sx, sy, sz);
+    addPart(cg, new THREE.ConeGeometry(0.15, 0.58 + (i % 2) * 0.14, 4), i % 2 === 0 ? matGoldWire : matRedWire, [0, 0.29, 0], [0.08, i * 1.3, -0.08], null);
+    addPart(cg, new THREE.IcosahedronGeometry(0.13, 0), matShroomA, [0, 0.56, 0], null, 'white', 1.07);
+    sporePlanterGrp.add(cg); sporeCrystals.push(cg);
+  });
+  const sporeHit = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.5, 1.6), new THREE.MeshBasicMaterial({ visible: false }));
+  sporeHit.position.set(0, 0.72, 0); sporePlanterGrp.add(sporeHit);
+  registerHit(sporeHit, 'harvest_spore');
+
+  // --- CHARM RACK: CLICKABLE TALISMAN CHIME LOOM (charms >= 1 || act >= 1) ---
+  const charmRackGrp = new THREE.Group();
+  charmRackGrp.position.set(2.65, 0.04, -3.45);
+  charmRackGrp.visible = false;
+  shopGroup.add(charmRackGrp);
+  addPart(charmRackGrp, new THREE.BoxGeometry(0.10, 1.55, 0.10), matWood, [-0.52, 0.78, 0], null, 'white', 1.06);
+  addPart(charmRackGrp, new THREE.BoxGeometry(0.10, 1.55, 0.10), matWood, [ 0.52, 0.78, 0], null, 'white', 1.06);
+  addPart(charmRackGrp, new THREE.BoxGeometry(1.22, 0.10, 0.12), matWood, [0, 1.52, 0], null, 'gold', 1.05);
+  const charmPendants = [];
+  [-0.34, 0, 0.34, -0.17, 0.17].forEach((cx, i) => {
+    const pg = new THREE.Group(); pg.position.set(cx, 1.46, i >= 3 ? 0.10 : 0);
+    addPart(pg, new THREE.CylinderGeometry(0.012, 0.012, 0.42 + (i % 2) * 0.12, 4), matPaper, [0, -0.22, 0], null, null);
+    addPart(pg, new THREE.OctahedronGeometry(0.15, 0), i % 2 === 0 ? matMintWire : matGoldWire, [0, -0.48 - (i % 2) * 0.10, 0], null, 'white', 1.06);
+    charmRackGrp.add(pg); charmPendants.push(pg);
+  });
+  const charmHit = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.75, 0.95), new THREE.MeshBasicMaterial({ visible: false }));
+  charmHit.position.set(0, 0.85, 0); charmRackGrp.add(charmHit);
+  registerHit(charmHit, 'craft_charm');
+
+  // --- RELIC PEDESTAL: CLICKABLE ASTRAL ANVIL (relics >= 1 || act >= 2) ---
+  const relicPedGrp = new THREE.Group();
+  relicPedGrp.position.set(-3.25, 0.04, -3.25);
+  relicPedGrp.visible = false;
+  shopGroup.add(relicPedGrp);
+  addPart(relicPedGrp, new THREE.CylinderGeometry(0.42, 0.54, 0.82, 6), matCauldron, [0, 0.41, 0], null, 'white', 1.05);
+  const relicOrb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 0), matRedWire);
+  relicOrb.position.set(0, 1.24, 0); relicPedGrp.add(relicOrb);
+  const relicRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 5, 14), matGoldWire);
+  relicRing.position.set(0, 1.24, 0); relicPedGrp.add(relicRing);
+  const relicHit = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 1.75, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  relicHit.position.set(0, 0.88, 0); relicPedGrp.add(relicHit);
+  registerHit(relicHit, 'craft_relic');
+
+  // --- CAULDRON ALEMBIC STILL: CLICKABLE HQ CONDENSER (cauldron >= 1) ---
+  const stillGrp = new THREE.Group();
+  stillGrp.position.set(-4.85, 0.04, -0.55);
+  stillGrp.visible = false;
+  shopGroup.add(stillGrp);
+  addPart(stillGrp, new THREE.CylinderGeometry(0.32, 0.38, 0.56, 7), matWood, [0, 0.28, 0], null, 'gold', 1.05);
+  addPart(stillGrp, new THREE.SphereGeometry(0.26, 8, 6), matGoldWire, [0, 0.78, 0], null, null);
+  const stillCoil = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.035, 5, 12), matMintWire);
+  stillCoil.position.set(0, 1.18, 0); stillCoil.rotation.x = Math.PI / 2; stillGrp.add(stillCoil);
+  const stillHit = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 1.6, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  stillHit.position.set(0, 0.78, 0); stillGrp.add(stillHit);
+  registerHit(stillHit, 'condense');
+
+  // --- SIGNAGE BELL POST: CLICKABLE VIP SUMMONER (signage >= 1) ---
+  const signBellGrp = new THREE.Group();
+  signBellGrp.position.set(-2.45, 0.04, 3.25);
+  signBellGrp.visible = false;
+  shopGroup.add(signBellGrp);
+  addPart(signBellGrp, new THREE.CylinderGeometry(0.06, 0.08, 1.62, 5), matWood, [0, 0.81, 0], null, 'white', 1.06);
+  addPart(signBellGrp, new THREE.BoxGeometry(0.64, 0.08, 0.08), matWood, [0.28, 1.56, 0], null, 'gold', 1.06);
+  const signSwing = new THREE.Group(); signSwing.position.set(0.46, 1.52, 0); signBellGrp.add(signSwing);
+  addPart(signSwing, new THREE.ConeGeometry(0.18, 0.28, 6), matGoldWire, [0, -0.22, 0], null, 'white', 1.08);
+  addPart(signSwing, new THREE.BoxGeometry(0.42, 0.24, 0.06), matPlanter, [0, -0.52, 0], null, 'mint', 1.06);
+  const signBellHit = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.75, 0.85), new THREE.MeshBasicMaterial({ visible: false }));
+  signBellHit.position.set(0.24, 0.85, 0); signBellGrp.add(signBellHit);
+  registerHit(signBellHit, 'ring_bell');
+
+  // --- AETHER SPIRE: CLICKABLE CREDIT/RNG OBELISK (wireframe >= 1) ---
+  const aetherSpireGrp = new THREE.Group();
+  aetherSpireGrp.position.set(0.0, 0.04, -3.85);
+  aetherSpireGrp.visible = false;
+  shopGroup.add(aetherSpireGrp);
+  addPart(aetherSpireGrp, new THREE.CylinderGeometry(0.32, 0.44, 0.36, 6), matCauldron, [0, 0.18, 0], null, 'mint', 1.05);
+  const aetherCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), matMintWire);
+  aetherCrystal.position.set(0, 1.02, 0); aetherSpireGrp.add(aetherCrystal);
+  const aetherHalo = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.028, 5, 16), matRedWire);
+  aetherHalo.position.set(0, 1.02, 0); aetherSpireGrp.add(aetherHalo);
+  const aetherHit = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.75, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  aetherHit.position.set(0, 0.88, 0); aetherSpireGrp.add(aetherHit);
+  registerHit(aetherHit, 'pulse_aether');
+
+  // --- SHELVES & COUNTER VISUAL GROWTH (LANTERNS + COIN STACKS) ---
+  const shelfLanterns = [];
+  [[-2.25, 2.38, -2.65], [2.25, 2.38, -2.65], [-3.15, 2.38, -0.75]].forEach(([lx, ly, lz]) => {
+    const lg = new THREE.Group(); lg.position.set(lx, ly, lz); lg.visible = false;
+    addPart(lg, new THREE.OctahedronGeometry(0.16, 0), matGoldWire, [0, 0, 0], null, 'white', 1.06);
+    shopGroup.add(lg); shelfLanterns.push(lg);
+  });
+  const counterCoinStacks = [];
+  [[0.45, 1.12, -0.10], [0.68, 1.12, 0.05], [0.92, 1.12, -0.08]].forEach(([cx, cy, cz], i) => {
+    const cm = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.14 + i * 0.08, 8), matGoldWire);
+    cm.position.set(cx, cy + i * 0.04, cz); cm.visible = false;
+    counterGrp.add(cm); counterCoinStacks.push(cm);
+  });
+
+  // --- FAMILIAR WISP (familiars >= 3) ---
+  const wispFamiliar = new THREE.Group();
+  wispFamiliar.position.set(1.15, 1.85, 0.35);
+  wispFamiliar.visible = false;
+  shopGroup.add(wispFamiliar);
+  addPart(wispFamiliar, new THREE.OctahedronGeometry(0.18, 0), matMintWire, [0, 0, 0], null, 'white', 1.08);
+  addPart(wispFamiliar, new THREE.TorusGeometry(0.28, 0.025, 4, 12), matGoldWire, [0, 0, 0], [Math.PI / 2, 0, 0], null);
+
+  // --- NO-PANEL 3D HOVER LABELS FOR GROWABLE STATIONS (RAISED TEXT LAYER) ---
+  const lblHerb3D   = makeNoPanelTextSprite('HERB +1.4x', '#86efac', 2.4, 0.64); lblHerb3D.position.set(3.15, 2.02, -0.65); lblHerb3D.visible = false; textScene.add(lblHerb3D);
+  const lblSpore3D  = makeNoPanelTextSprite('SPORE +2x',  '#fde047', 2.4, 0.64); lblSpore3D.position.set(3.15, 2.08, -2.10); lblSpore3D.visible = false; textScene.add(lblSpore3D);
+  const lblCharm3D  = makeNoPanelTextSprite('CRAFT CHARM','#7dd3c8', 2.5, 0.66); lblCharm3D.position.set(1.95, 2.24, -1.70); lblCharm3D.visible = false; textScene.add(lblCharm3D);
+  const lblRelic3D  = makeNoPanelTextSprite('FORGE RELIC','#c4b5fd', 2.5, 0.66); lblRelic3D.position.set(-2.45, 2.26, -1.55); lblRelic3D.visible = false; textScene.add(lblRelic3D);
+  const lblStill3D  = makeNoPanelTextSprite('HQ STILL',   '#f2c97d', 2.3, 0.62); lblStill3D.position.set(-3.28, 2.06, 0.45); lblStill3D.visible = false; textScene.add(lblStill3D);
+  const lblCat3D    = makeNoPanelTextSprite('PET CAT',    '#f0abfc', 2.1, 0.58); lblCat3D.position.set(-1.18, 2.02, 0.65); lblCat3D.visible = false; textScene.add(lblCat3D);
+  const lblBell3D   = makeNoPanelTextSprite('RING BELL',  '#7dd3fc', 2.3, 0.62); lblBell3D.position.set(-1.25, 2.28, 2.38); lblBell3D.visible = false; textScene.add(lblBell3D);
+  const lblAether3D = makeNoPanelTextSprite('AETHER',     '#a5b4fc', 2.2, 0.62); lblAether3D.position.set(0.0, 2.24, -2.55); lblAether3D.visible = false; textScene.add(lblAether3D);
+
   // Orbiting late-game orbs & Void Cat
   const shopUpgradeProps = [];
   for (let i = 0; i < 36; i++) {
@@ -1226,6 +1960,7 @@
   addPart(voidCat, new THREE.BoxGeometry(0.32, 0.26, 0.36), matInk, [0, 0.13, 0], null, 'red', 1.08);
   addPart(voidCat, new THREE.ConeGeometry(0.08, 0.16, 4), matInk, [-0.10, 0.32, 0.10], null, 'white', 1.09);
   addPart(voidCat, new THREE.ConeGeometry(0.08, 0.16, 4), matInk, [ 0.10, 0.32, 0.10], null, 'white', 1.09);
+  const voidCatHit = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.85, 0.75), new THREE.MeshBasicMaterial({ visible: false })); voidCatHit.position.set(0, 0.25, 0); voidCat.add(voidCatHit); registerHit(voidCatHit, 'pet_cat');
 
   // Soft Ambient Dusk Motes
   const moteCount = 80;
@@ -1283,7 +2018,7 @@
     g.clearRect(0, 0, 128, 128);
     drawPixText(g, sym, 64, 64, 68, '#fde047', 6, 'center');
     const t = new THREE.CanvasTexture(c);
-    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
     return t;
   }
   const dollarTexA = makeDollarTex('$');
@@ -1364,7 +2099,7 @@
     const col = isVip ? '#fde047' : colorHex;
     drawPixText(g, glyphText, 128, 72, glyphText.length > 5 ? 36 : 46, col, 4, 'center');
     const t = new THREE.CanvasTexture(c);
-    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
     return t;
   }
   function makeOrderTagTex(codeText, isVip) {
@@ -1373,7 +2108,7 @@
     const col = isVip ? '#fde047' : '#f8f5ff';
     drawPixText(g, codeText, 130, 42, 30, col, 4, 'center');
     const tex = new THREE.CanvasTexture(c);
-    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
     return tex;
   }
 
@@ -1604,6 +2339,132 @@
     sfxRng(); setExpr('cast', 480);
   }
 
+  function doHarvestHerb() {
+    const caps = getCaps();
+    const added = Math.min(Math.ceil(getHarvestYield() * 1.4), caps.reagents - state.reagents);
+    if (added <= 0) { showToast('PLANTERS FULL -- BREW AT CAULDRON'); return false; }
+    state.reagents += added;
+    state.temp = Math.min(92, state.temp + 8);
+    sfxHarvest(); witchBounce = 0.26; stationBounces.herb = 0.42; setExpr('happy', 550);
+    spawnPopup(`+${added} HERB`, new THREE.Vector3(3.15, 1.55, -0.65), '#86efac');
+    if (state.tutStep === 0) state.tutStep = 1;
+    return true;
+  }
+
+  function doHarvestSpore() {
+    const caps = getCaps();
+    const added = Math.min(Math.ceil(getHarvestYield() * 2.0), caps.reagents - state.reagents);
+    if (added <= 0) { showToast('PLANTERS FULL -- BREW AT CAULDRON'); return false; }
+    state.reagents += added;
+    state.rushCharge = Math.min(100, state.rushCharge + 6);
+    sfxHarvest(); witchBounce = 0.30; stationBounces.spore = 0.45; setExpr('cast', 600);
+    spawnPopup(`+${added} SPORE`, new THREE.Vector3(3.15, 1.60, -2.10), '#fde047');
+    if (state.tutStep === 0) state.tutStep = 1;
+    return true;
+  }
+
+  function doCraftCharm() {
+    const cost = getRecipeCost('charm'), caps = getCaps();
+    stationBounces.charm = 0.48;
+    if (state.stock.charm < caps.charm && state.reagents >= cost) {
+      state.reagents -= cost;
+      const isHQ = Math.random() < (getHQChance() + 0.12);
+      state.stock.charm += 1;
+      if (isHQ) state.hqStock.charm = Math.min(state.stock.charm, (state.hqStock.charm || 0) + 1);
+      state.rushCharge = Math.min(100, state.rushCharge + 5);
+      sfxBrew(isHQ); witchBounce = 0.32; setExpr(isHQ ? 'cast' : 'happy', 640);
+      spawnPopup(isHQ ? 'HQ CHARM' : '+1 CHARM', new THREE.Vector3(1.95, 1.80, -1.70), isHQ ? '#facc15' : '#7dd3c8');
+      if (state.tutStep === 1) state.tutStep = 2;
+      return true;
+    }
+    const bonus = Math.min(3, caps.reagents - state.reagents);
+    state.reagents += Math.max(0, bonus);
+    state.rushCharge = Math.min(100, state.rushCharge + 8);
+    sfxRng(); setExpr('happy', 480);
+    spawnPopup(bonus > 0 ? `CHIME +${bonus}` : 'CHIME +8% RNG', new THREE.Vector3(1.95, 1.80, -1.70), '#7dd3c8');
+    return true;
+  }
+
+  function doForgeRelic() {
+    const cost = getRecipeCost('relic'), caps = getCaps();
+    stationBounces.relic = 0.50;
+    if (state.stock.relic < caps.relic && state.reagents >= cost) {
+      state.reagents -= cost;
+      const isHQ = Math.random() < (getHQChance() + 0.18);
+      state.stock.relic += 1;
+      if (isHQ) state.hqStock.relic = Math.min(state.stock.relic, (state.hqStock.relic || 0) + 1);
+      state.rushCharge = Math.min(100, state.rushCharge + 8);
+      sfxBrew(isHQ); witchBounce = 0.36; setExpr('cast', 720);
+      spawnPopup(isHQ ? 'HQ RELIC' : '+1 RELIC', new THREE.Vector3(-2.45, 1.85, -1.55), isHQ ? '#facc15' : '#c4b5fd');
+      return true;
+    }
+    state.rushCharge = Math.min(100, state.rushCharge + 12);
+    const sparkCr = Math.max(5, Math.round(getItemValue('elixir', false) * 0.6));
+    state.coin += sparkCr; state.runCoin += sparkCr;
+    sfxRng(); setExpr('cast', 520);
+    spawnPopup(`ASTRAL +${fmt(sparkCr)} CR`, new THREE.Vector3(-2.45, 1.85, -1.55), '#c4b5fd');
+    return true;
+  }
+
+  function doCondenseStill() {
+    if (stationCd.still > 0) { showToast(`STILL COOLING (${stationCd.still.toFixed(1)}S)`); return false; }
+    stationCd.still = 2.0;
+    stationBounces.still = 0.45;
+    const caps = getCaps();
+    if (state.stock.elixir < caps.elixir && state.reagents >= 2) {
+      state.reagents -= 2;
+      state.stock.elixir += 1;
+      state.hqStock.elixir = Math.min(state.stock.elixir, (state.hqStock.elixir || 0) + 1);
+      state.temp = 74;
+      sfxBrew(true); witchBounce = 0.34; setExpr('cast', 700);
+      spawnPopup('HQ DISTILL', new THREE.Vector3(-3.28, 1.65, 0.45), '#facc15');
+      return true;
+    }
+    state.temp = 74;
+    state.rushCharge = Math.min(100, state.rushCharge + 8);
+    sfxRng(); setExpr('happy', 520);
+    spawnPopup('TEMP SWEET 74%', new THREE.Vector3(-3.28, 1.65, 0.45), '#f2c97d');
+    return true;
+  }
+
+  function doPetVoidCat() {
+    if (stationCd.cat > 0) return false;
+    stationCd.cat = 1.6;
+    stationBounces.cat = 0.55;
+    const harvested = doHarvest(false);
+    const served = serveNextReady(false);
+    sfxHarvest(); witchBounce = 0.25; setExpr('happy', 620);
+    spawnPopup(served ? 'PURR // SERVED!' : (harvested ? 'PURR // +SHROOM' : 'PURR +6% RNG'), new THREE.Vector3(-1.18, 1.85, 0.65), '#f0abfc');
+    if (!served && !harvested) state.rushCharge = Math.min(100, state.rushCharge + 6);
+    return true;
+  }
+
+  function doRingShopBell() {
+    if (stationCd.bell > 0) { showToast(`BELL ECHOING (${stationCd.bell.toFixed(1)}S)`); return false; }
+    stationCd.bell = 2.5;
+    stationBounces.bell = 0.65;
+    state.rushCharge = Math.min(100, state.rushCharge + 5);
+    const before = state.customers.length;
+    spawnCustomer();
+    sfxCoin(); witchBounce = 0.24; setExpr('happy', 520);
+    spawnPopup(state.customers.length > before ? 'BELL // +CUSTOMER' : 'BELL // QUEUE FULL', new THREE.Vector3(-1.25, 1.95, 2.38), '#7dd3fc');
+    return true;
+  }
+
+  function doPulseAether() {
+    if (stationCd.aether > 0) { showToast(`SPIRE RECHARGING (${stationCd.aether.toFixed(1)}S)`); return false; }
+    stationCd.aether = 2.5;
+    stationBounces.aether = 0.55;
+    const payout = Math.max(8, Math.round(getItemValue('elixir', false) * (1.4 + sumBranch('wireframe') * 0.25)));
+    state.coin += payout; state.runCoin += payout;
+    state.rushCharge = Math.min(100, state.rushCharge + 10);
+    emitEtherBurst(10, true);
+    sfxRng(); witchBounce = 0.30; setExpr('cast', 650);
+    spawnPopup(`AETHER +${fmt(payout)} CR`, new THREE.Vector3(0.0, 1.85, -2.55), '#a5b4fc');
+    return true;
+  }
+
+
   // 4D Merchant enters quietly like a weird customer!
   function arriveMerchantCustomer() {
     if (state.merchantPhase !== 'away') return;
@@ -1784,6 +2645,13 @@
     }
   }
 
+  function _notifyStation(key, msg, isNowVisible) {
+    if (isNowVisible && !unlockedToastSent[key]) {
+      unlockedToastSent[key] = true;
+      if (state.started) showToast(msg);
+    }
+  }
+
   function syncShop3D() {
     ['elixir', 'charm', 'relic'].forEach(k => {
       const cnt = state.stock[k] || 0;
@@ -1791,7 +2659,40 @@
     });
     const totalLvls = totalUpgradeLevels();
     shelfUpgradeCurios.forEach((m, i) => { m.visible = i < totalLvls; });
-    voidCat.visible = sumBranch('familiars') > 0;
+
+    const pLvl = sumBranch('planter');
+    const chLvl = sumBranch('charms');
+    const rlLvl = sumBranch('relics');
+    const caLvl = sumBranch('cauldron');
+    const fmLvl = sumBranch('familiars');
+    const sgLvl = sumBranch('signage');
+    const aeLvl = sumBranch('wireframe');
+    const shLvl = sumBranch('shelves');
+    const ctLvl = sumBranch('counter');
+
+    herbPlanterGrp.visible  = pLvl >= 1;
+    sporePlanterGrp.visible = pLvl >= 3;
+    charmRackGrp.visible    = chLvl >= 1 || state.act >= 1;
+    charmPendants.forEach((p, i) => { p.visible = i < 3 || chLvl >= 3; });
+    relicPedGrp.visible     = rlLvl >= 1 || state.act >= 2;
+    stillGrp.visible        = caLvl >= 1;
+    voidCat.visible         = fmLvl >= 1;
+    wispFamiliar.visible    = fmLvl >= 3;
+    signBellGrp.visible     = sgLvl >= 1;
+    aetherSpireGrp.visible  = aeLvl >= 1;
+
+    shelfLanterns.forEach((l, i) => { l.visible = shLvl >= (i + 1); });
+    counterCoinStacks.forEach((c, i) => { c.visible = ctLvl >= (i + 1); });
+
+    _notifyStation('herb',   'NEW PLANTER // MOONHERB BED SPROUTED (CLICK TO HARVEST)', herbPlanterGrp.visible);
+    _notifyStation('spore',  'NEW PLANTER // STARSPORE BED SPROUTED (CLICK TO HARVEST)', sporePlanterGrp.visible);
+    _notifyStation('charm',  'NEW STATION // CHARM RACK BUILT (CLICK TO CRAFT CHARMS)', charmRackGrp.visible);
+    _notifyStation('relic',  'NEW STATION // RELIC PEDESTAL RAISED (CLICK TO FORGE)', relicPedGrp.visible);
+    _notifyStation('still',  'NEW STATION // COPPER ALEMBIC STILL (CLICK FOR HQ DISTILL)', stillGrp.visible);
+    _notifyStation('cat',    'NEW FAMILIAR // VOID CAT ARRIVED (CLICK TO PET)', voidCat.visible);
+    _notifyStation('bell',   'NEW STATION // SHOP BELL HUNG (CLICK TO SUMMON)', signBellGrp.visible);
+    _notifyStation('aether', 'NEW STATION // AETHER SPIRE RISEN (CLICK TO PULSE)', aetherSpireGrp.visible);
+
     const owned = countOwnedNodes();
     const outerVis = Math.max(0, Math.min(shopUpgradeProps.length, Math.floor((totalLvls - 6) / 2)));
     shopUpgradeProps.forEach((p, i) => { p.visible = i < outerVis || (owned > 15 && i < owned - 15); });
@@ -1826,7 +2727,7 @@
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const activeHits = interactables.filter(m => m.userData.kind !== 'merchant' || state.merchantPhase !== 'away');
+    const activeHits = interactables.filter(m => { if (m.userData.kind === 'merchant' && state.merchantPhase === 'away') return false; let p = m.parent; while (p) { if (p.visible === false) return false; p = p.parent; } return true; });
     const hits = raycaster.intersectObjects(activeHits, false);
     hoveredKind = hits.length > 0 ? hits[0].object.userData.kind : null;
     stage.style.cursor = hoveredKind ? 'pointer' : 'grab';
@@ -1836,11 +2737,19 @@
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const activeHits = interactables.filter(m => m.userData.kind !== 'merchant' || state.merchantPhase !== 'away');
+    const activeHits = interactables.filter(m => { if (m.userData.kind === 'merchant' && state.merchantPhase === 'away') return false; let p = m.parent; while (p) { if (p.visible === false) return false; p = p.parent; } return true; });
     const hits = raycaster.intersectObjects(activeHits, false);
     if (hits.length === 0) return;
     const d = hits[0].object.userData;
     if (d.kind === 'harvest') doHarvest(true);
+    else if (d.kind === 'harvest_herb') doHarvestHerb();
+    else if (d.kind === 'harvest_spore') doHarvestSpore();
+    else if (d.kind === 'craft_charm') doCraftCharm();
+    else if (d.kind === 'craft_relic') doForgeRelic();
+    else if (d.kind === 'condense') doCondenseStill();
+    else if (d.kind === 'pet_cat') doPetVoidCat();
+    else if (d.kind === 'ring_bell') doRingShopBell();
+    else if (d.kind === 'pulse_aether') doPulseAether();
     else if (d.kind === 'brew') doBrew(true);
     else if (d.kind === 'serve') serveNextReady(true);
     else if (d.kind === 'customer') serveCustomerById(d.extra, true);
@@ -1944,6 +2853,7 @@
     if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => { allPixelRedraws.forEach(fn => fn()); });
   }
+  window.__br3wQA = { state, syncShop3D, doHarvestHerb, doHarvestSpore, doCraftCharm, doForgeRelic, doCondenseStill, doPetVoidCat, doRingShopBell, doPulseAether, getVis: () => ({ herb: herbPlanterGrp.visible, spore: sporePlanterGrp.visible, charm: charmRackGrp.visible, relic: relicPedGrp.visible, still: stillGrp.visible, cat: voidCat.visible, wisp: wispFamiliar.visible, bell: signBellGrp.visible, aether: aetherSpireGrp.visible }) };
   requestAnimationFrame(animate);
     const dt = Math.min(0.1, (now - prev) / 1000);
     prev = now;
@@ -2109,10 +3019,28 @@
     witchBounce = Math.max(0, witchBounce - dt * 1.8);
     planterBounce = Math.max(0, planterBounce - dt * 2.6);
     witchBody.position.y = Math.sin(now * 0.0032) * 0.045 + witchBounce * 0.24;
-    headGroup.rotation.z = Math.sin(now * 0.0021) * 0.045;
-    armL.rotation.x = Math.sin(now * 0.004) * 0.08;
-    armR.rotation.x = -Math.sin(now * 0.004) * 0.08;
-    starCharm.rotation.y += dt * 2.2;
+    const wtSec = now * 0.001;
+    witchUniforms.uTime.value = wtSec;
+    witchUniforms.uStepTime.value = Math.floor(wtSec * 6.0);
+    animateWitchRig(wtSec, witchBounce);
+    numericStreamTex.offset.x = -(wtSec * 0.32) % 1;
+    branchTex.offset.y = -(wtSec * 0.45) % 1;
+    for (let si = 0; si < br3wStreamFns.length; si++) {
+      const spr = br3wStreamFns[si];
+      const p = (wtSec * 0.14 + spr.userData.offset) % 1.0;
+      if (spr.userData.turnsIn && p > 0.45) {
+        // Peel off the foreground highway and glide up into the store toward the counter/cauldron!
+        const u = (p - 0.45) / 0.55;
+        const tx = -0.15 - 0.85 * u * u;
+        const tz = 6.05 - u * 4.95;
+        spr.position.set(tx, 0.42 + Math.sin(u * Math.PI) * 0.65, tz);
+        spr.material.opacity = u > 0.82 ? (1.0 - u) / 0.18 : 0.96;
+      } else {
+        // Cruise straight past across the larger transparent foreground highway
+        spr.position.set(-8.4 + p * 16.8, 0.38 + Math.sin(wtSec * 2.6 + spr.userData.offset * 12) * 0.08, spr.userData.laneZ);
+        spr.material.opacity = p < 0.08 ? p / 0.08 : p > 0.92 ? (1.0 - p) / 0.08 : 0.92;
+      }
+    }
     bellMesh.rotation.y += dt * 0.8;
 
     const rngReady = state.rushCharge >= 100 || state.rushLeft > 0;
@@ -2152,6 +3080,93 @@
     });
     shelfUpgradeCurios.forEach((m, i) => { if (m.visible) m.rotation.y += dt * (0.4 + (i % 3) * 0.2); });
     shopUpgradeProps.forEach((p, i) => { if (p.visible) p.rotation.y += dt * (0.7 + (i % 3) * 0.25); });
+
+    // Cooldowns, bounces & animations for growable 3D stations
+    Object.keys(stationBounces).forEach(k => { stationBounces[k] = Math.max(0, stationBounces[k] - dt * 2.5); });
+    Object.keys(stationCd).forEach(k => { stationCd[k] = Math.max(0, stationCd[k] - dt); });
+
+    if (herbPlanterGrp.visible) {
+      herbFronds.forEach((f, i) => {
+        const sc = (0.92 + Math.sin(tSec * 2.4 + i) * 0.05) + stationBounces.herb * 0.35;
+        f.scale.setScalar(sc);
+        f.rotation.y += dt * 0.35;
+      });
+    }
+    if (sporePlanterGrp.visible) {
+      sporeCrystals.forEach((c, i) => {
+        const sc = (0.94 + Math.sin(tSec * 3.0 + i * 1.2) * 0.06) + stationBounces.spore * 0.38;
+        c.scale.setScalar(sc);
+        c.rotation.y -= dt * 0.55;
+      });
+    }
+    if (charmRackGrp.visible) {
+      charmPendants.forEach((p, i) => {
+        p.rotation.z = Math.sin(tSec * 2.8 + i * 1.1) * (0.12 + stationBounces.charm * 0.85);
+        p.rotation.y += dt * (0.8 + stationBounces.charm * 4.0);
+      });
+    }
+    if (relicPedGrp.visible) {
+      relicOrb.rotation.y += dt * (1.2 + stationBounces.relic * 6.0);
+      relicOrb.rotation.x += dt * 0.6;
+      relicOrb.position.y = 1.24 + Math.sin(tSec * 2.6) * 0.08 + stationBounces.relic * 0.25;
+      relicRing.rotation.x = tSec * 0.9;
+      relicRing.rotation.y = tSec * 1.4;
+    }
+    if (stillGrp.visible) {
+      stillCoil.rotation.z += dt * (1.5 + stationBounces.still * 5.0);
+      stillCoil.position.y = 1.18 + Math.sin(tSec * 3.6) * 0.05 + stationBounces.still * 0.18;
+    }
+    if (voidCat.visible) {
+      voidCat.position.y = 1.06 + Math.sin(tSec * 3.2) * 0.03 + stationBounces.cat * 0.32;
+    }
+    if (wispFamiliar.visible) {
+      wispFamiliar.position.x = Math.cos(tSec * 0.9) * 1.45;
+      wispFamiliar.position.z = -0.25 + Math.sin(tSec * 0.9) * 0.95;
+      wispFamiliar.position.y = 1.92 + Math.sin(tSec * 3.5) * 0.14;
+      wispFamiliar.rotation.y += dt * 2.0;
+    }
+    if (signBellGrp.visible) {
+      signSwing.rotation.z = Math.sin(tSec * 3.2) * (0.08 + stationBounces.bell * 0.95);
+    }
+    if (aetherSpireGrp.visible) {
+      aetherCrystal.rotation.y += dt * (1.5 + stationBounces.aether * 7.0);
+      aetherCrystal.position.y = 1.02 + Math.sin(tSec * 3.0) * 0.08 + stationBounces.aether * 0.28;
+      aetherHalo.rotation.x = tSec * 1.2;
+      aetherHalo.rotation.z = -tSec * 1.0;
+    }
+    shelfLanterns.forEach((l, i) => { if (l.visible) { l.rotation.y += dt * 0.9; l.position.y = 2.38 + Math.sin(tSec * 2.2 + i) * 0.04; } });
+
+    // Contextual raised 3D labels for unlocked stations (shown on hover, or planters when low on ingredients)
+    lblHerb3D.visible   = state.started && herbPlanterGrp.visible  && (hoveredKind === 'harvest_herb' || lowIngredients);
+    lblSpore3D.visible  = state.started && sporePlanterGrp.visible && (hoveredKind === 'harvest_spore' || lowIngredients);
+    lblCharm3D.visible  = state.started && charmRackGrp.visible    && (hoveredKind === 'craft_charm');
+    lblRelic3D.visible  = state.started && relicPedGrp.visible     && (hoveredKind === 'craft_relic');
+    lblStill3D.visible  = state.started && stillGrp.visible        && (hoveredKind === 'condense');
+    lblCat3D.visible    = state.started && voidCat.visible         && (hoveredKind === 'pet_cat');
+    lblBell3D.visible   = state.started && signBellGrp.visible     && (hoveredKind === 'ring_bell');
+    // Keep mid-room clean: hide floating hover sprites & project hover info onto shop walls instead
+    lblHarvest3D.visible = false; lblBrew3D.visible = false; lblServe3D.visible = false; lblRng3D.visible = false;
+    lblHerb3D.visible = false; lblSpore3D.visible = false; lblCharm3D.visible = false; lblRelic3D.visible = false;
+    lblStill3D.visible = false; lblCat3D.visible = false; lblBell3D.visible = false; lblAether3D.visible = false;
+    const HOVER_WALL_MAP = {
+      harvest:       ['HARVEST',     'GATHER SHROOMS',      '#a7f3d0'],
+      brew:          [inSweetSpot() ? 'BREW [HQ]' : 'BREW', 'STIR PARADOX CAULDRON', '#ffe047'],
+      serve:         ['SERVE',       'HAND OVER POTION',    '#7dd3c8'],
+      rng:           [state.rushLeft > 0 ? ('SURGE ' + Math.ceil(state.rushLeft) + 's') : 'RNG SURGE', 'ROLL QUANTUM MODIFIER', '#c7d2fe'],
+      harvest_herb:  ['HERB +1.4x',  'HARVEST HERBS',       '#86efac'],
+      harvest_spore: ['SPORE +2x',   'HARVEST SPORES',      '#fde047'],
+      craft_charm:   ['CRAFT CHARM', 'CHARM RACK',          '#7dd3c8'],
+      craft_relic:   ['FORGE RELIC', 'RELIC PEDESTAL',      '#c4b5fd'],
+      condense:      ['HQ STILL',    'DISTILL ESSENCE',     '#f2c97d'],
+      pet_cat:       ['PET CAT',     'VOID FAMILIAR :3',    '#f0abfc'],
+      ring_bell:     ['RING BELL',   'SUMMON CUSTOMERS',    '#7dd3fc'],
+      pulse_aether:  ['AETHER SPIRE','BOOST STREAM',        '#a5b4fc'],
+      merchant:      ['$ TRADE $',   'PARADOX MERCHANT',    '#fde047'],
+    };
+    const hwEntry = hoveredKind ? HOVER_WALL_MAP[hoveredKind] : null;
+    if (hwEntry) drawWallHoverProjection(hwEntry[0], hwEntry[1], hwEntry[2]);
+    else drawWallHoverProjection('', '', '#7dd3c8');
+
     motePts.rotation.y += dt * 0.05;
 
     if (now - lastLedgerTick > 180) { lastLedgerTick = now; drawFloorLedger(); syncShop3D(); }
