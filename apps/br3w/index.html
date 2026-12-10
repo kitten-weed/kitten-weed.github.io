@@ -1445,39 +1445,16 @@
   streamBelt.position.set(0.0, 0.04, 6.25);
   dataStreamGroup.add(streamBelt);
 
-  // Transparent entry branch turning up into the store
-  const branchTex = createNumericStreamTexture();
-  branchTex.repeat.set(1.0, 0.7);
-  const branchMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.75, 3.65),
-    new THREE.MeshBasicMaterial({ map: branchTex, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false })
-  );
-  branchMesh.rotation.x = -Math.PI / 2;
-  branchMesh.position.set(0.0, 0.042, 3.25);
-  dataStreamGroup.add(branchMesh);
-
-  // Clean minimal transparent highway rails
-  const railPts = [
-    new THREE.Vector3(-8.75, 0.05, 5.08), new THREE.Vector3(8.75, 0.05, 5.08),
-    new THREE.Vector3(-8.75, 0.05, 7.42), new THREE.Vector3(8.75, 0.05, 7.42),
-    new THREE.Vector3(-0.88, 0.05, 5.08), new THREE.Vector3(-0.88, 0.05, 1.45),
-    new THREE.Vector3( 0.88, 0.05, 5.08), new THREE.Vector3( 0.88, 0.05, 1.45),
-  ];
-  dataStreamGroup.add(new THREE.LineSegments(
-    new THREE.BufferGeometry().setFromPoints(railPts),
-    new THREE.LineBasicMaterial({ color: 0x7dd3c8, transparent: true, opacity: 0.45 })
-  ));
-
-  // Math/physics functions: some pass straight along the foreground highway, some turn up & enter the shop!
-  const br3wStreamFns = ['∞', 'E=mc²', 'B(t)', 'f(x)', 'Ψ(x)', '1/0', '∑n', '∂/∂t', 'e^iπ', '∇·B=0', 'λ(x)', '∫dt'].map((sym, idx) => {
-    const turnsIn = (idx % 3 === 0); // 1/3 enter the shop, 2/3 cruise cleanly past on the highway
+  // Pure parallel transparent highway (no bars/rails): ambient passersby cruise straight past;
+  // real customer functions spawn ON this parallel highway and turn into the store when they reach it!
+  const br3wStreamFns = ['∞', 'E=mc²', 'B(t)', 'f(x)', 'Ψ(x)', '1/0', '∑n', '∂/∂t'].map((sym, idx) => {
     const isMint = idx % 2 === 0;
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: makeBr3wPixelFnSprite(sym, turnsIn ? '#ffe047' : (isMint ? '#7dd3c8' : '#c4b5fd'), turnsIn ? '#ffe047' : '#8ea8ff'),
+      map: makeBr3wPixelFnSprite(sym, isMint ? '#7dd3c8' : '#c4b5fd', isMint ? '#7dd3c8' : '#8ea8ff'),
       transparent: true, depthWrite: false,
     }));
-    spr.scale.set(1.15, 0.48, 1);
-    spr.userData = { offset: idx / 12, turnsIn, laneZ: 5.55 + (idx % 3) * 0.62 };
+    spr.scale.set(1.12, 0.46, 1);
+    spr.userData = { offset: idx / 8, laneZ: 5.65 + (idx % 3) * 0.58 };
     dataStreamGroup.add(spr);
     return spr;
   });
@@ -2170,7 +2147,7 @@
     while (usedSlots.has(slotIdx) && slotIdx < maxQ) slotIdx++;
     const slotX = (slotIdx - (maxQ - 1) / 2) * 1.25 - 0.35;
     const maxPat = 44 + sumBranch('signage') * 1.4;
-    const cust = { id: state.nextCustId++, want, vip, fn, slotIdx, slotX, patience: maxPat, maxPat, z: 3.6 };
+    const cust = { id: state.nextCustId++, want, vip, fn, slotIdx, slotX, patience: maxPat, maxPat, x: -8.2, z: 6.25, onHighway: true };
     state.customers.push(cust);
     createCustomerMesh(cust);
   }
@@ -2987,13 +2964,20 @@
     matCounter.uniforms.uGlow.value = sGlow;
     rngCoreMat.uniforms.uGlow.value = showRng ? pulse : 0.0;
 
-    // Animate quantum customers
+    // Animate quantum customers: travel along the parallel highway first, then turn up into the store!
     state.customers.forEach(c => {
-      if (c.z > 1.75) c.z = Math.max(1.75, c.z - dt * 2.8);
+      if (typeof c.x !== 'number') c.x = c.slotX;
+      if (c.onHighway) {
+        c.x = Math.min(c.slotX, c.x + dt * 4.6);
+        if (c.x >= c.slotX - 0.02) { c.x = c.slotX; c.onHighway = false; }
+      } else if (c.z > 1.75) {
+        c.z = Math.max(1.75, c.z - dt * 3.1);
+      }
       const entry = custMeshes.get(c.id);
       if (!entry) return;
+      entry.group.position.x = c.x;
       entry.group.position.z = c.z;
-      if (entry.textGroup) entry.textGroup.position.set(c.slotX, 0.05, c.z);
+      if (entry.textGroup) entry.textGroup.position.set(c.x, 0.05, c.z);
       entry.manifold.rotation.y += dt * 1.4;
       entry.manifold.rotation.x += dt * 0.85;
       entry.manifold.position.y = 0.92 + Math.sin(now * 0.004 + c.id) * 0.10;
@@ -3023,23 +3007,12 @@
     witchUniforms.uTime.value = wtSec;
     witchUniforms.uStepTime.value = Math.floor(wtSec * 6.0);
     animateWitchRig(wtSec, witchBounce);
-    numericStreamTex.offset.x = -(wtSec * 0.32) % 1;
-    branchTex.offset.y = -(wtSec * 0.45) % 1;
+    numericStreamTex.offset.x = -(wtSec * 0.28) % 1;
     for (let si = 0; si < br3wStreamFns.length; si++) {
       const spr = br3wStreamFns[si];
-      const p = (wtSec * 0.14 + spr.userData.offset) % 1.0;
-      if (spr.userData.turnsIn && p > 0.45) {
-        // Peel off the foreground highway and glide up into the store toward the counter/cauldron!
-        const u = (p - 0.45) / 0.55;
-        const tx = -0.15 - 0.85 * u * u;
-        const tz = 6.05 - u * 4.95;
-        spr.position.set(tx, 0.42 + Math.sin(u * Math.PI) * 0.65, tz);
-        spr.material.opacity = u > 0.82 ? (1.0 - u) / 0.18 : 0.96;
-      } else {
-        // Cruise straight past across the larger transparent foreground highway
-        spr.position.set(-8.4 + p * 16.8, 0.38 + Math.sin(wtSec * 2.6 + spr.userData.offset * 12) * 0.08, spr.userData.laneZ);
-        spr.material.opacity = p < 0.08 ? p / 0.08 : p > 0.92 ? (1.0 - p) / 0.08 : 0.92;
-      }
+      const p = (wtSec * 0.13 + spr.userData.offset) % 1.0;
+      spr.position.set(-8.6 + p * 17.2, 0.36 + Math.sin(wtSec * 2.4 + spr.userData.offset * 12) * 0.07, spr.userData.laneZ);
+      spr.material.opacity = p < 0.08 ? p / 0.08 : p > 0.92 ? (1.0 - p) / 0.08 : 0.88;
     }
     bellMesh.rotation.y += dt * 0.8;
 
