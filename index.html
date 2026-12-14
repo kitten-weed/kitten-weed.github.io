@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ratgames</title>
+  <title>stay awake</title>
   <meta name="theme-color" content="#010103" />
   <script src="./apps/b3ll/vendor/three.min.js"></script>
   <script>if (typeof window.THREE === "undefined") { document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>'); }</script>
@@ -34,10 +34,13 @@
 
     #top-bar {
       position: absolute; top: 0; left: 0; right: 0; z-index: 20;
-      display: flex; align-items: center; justify-content: space-between;
+      display: flex; align-items: flex-start; justify-content: space-between;
       padding: 10px 16px; pointer-events: none;
     }
-    .top-left { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
+    .top-left {
+      display: flex; align-items: center; gap: 10px;
+      pointer-events: auto;
+    }
     .top-right-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: auto; }
     .top-right { display: flex; align-items: center; gap: 8px; }
     .ai-tag { background: transparent; border: none; font-family: 'Press Start 2P', monospace; font-size: 7px; letter-spacing: 0.14em; color: rgba(236, 238, 242, 0.42); padding: 2px 2px 0 4px; cursor: pointer; transition: color 0.15s; }
@@ -49,9 +52,34 @@
     .ai-close:hover { border-color: var(--red); color: var(--red); }
     .ai-body { font-size: 12px; line-height: 1.6; color: var(--ink); user-select: text; -webkit-user-select: text; }
     #ratgames-logo {
-      font-family: 'Courier New', monospace; font-weight: 900;
-      font-size: 7px; line-height: 1.02; white-space: pre;
-      color: var(--ink); text-shadow: 1px 1px 0 var(--red); cursor: pointer;
+      display: inline-flex; align-items: flex-start;
+      font-family: 'Courier New', Courier, monospace; font-weight: 700;
+      font-size: clamp(5px, 0.85vw, 10.5px); line-height: 1.15; white-space: pre;
+      background: transparent; color: #ffffff;
+      padding: 0; margin: 0; border: none; cursor: pointer; user-select: none;
+      overflow: visible;
+    }
+    #ratgames-logo .sa-letter,
+    #ratgames-logo .sa-space {
+      display: inline-block; white-space: pre; position: relative;
+      transform-origin: center center;
+    }
+    #ratgames-logo .sa-letter {
+      transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.14s ease;
+      will-change: transform, filter;
+    }
+    #ratgames-logo .sa-letter:hover {
+      z-index: 6;
+      filter: drop-shadow(0 0 8px rgba(255, 30, 56, 0.85)) brightness(1.15);
+      animation: sa-ascii-shake 0.18s steps(2, end) infinite;
+    }
+    @keyframes sa-ascii-shake {
+      0%   { transform: scale(1.26) translate(0px, 0px) rotate(0deg); }
+      20%  { transform: scale(1.29) translate(-1.5px, -1px) rotate(-1.6deg); }
+      40%  { transform: scale(1.25) translate(1.8px, 1px) rotate(1.4deg); }
+      60%  { transform: scale(1.30) translate(-1.2px, 1.5px) rotate(-1.2deg); }
+      80%  { transform: scale(1.27) translate(1.4px, -1.4px) rotate(1.8deg); }
+      100% { transform: scale(1.26) translate(0px, 0px) rotate(0deg); }
     }
     #pulse-dot {
       width: 7px; height: 7px; background: var(--green); box-shadow: 0 0 8px var(--green);
@@ -223,7 +251,7 @@
     @media (max-width: 768px) {
       #stage { height: 100dvh; }
       #top-bar { padding: 8px 8px; }
-      #ratgames-logo { font-size: 4.2px; }
+      #ratgames-logo { font-size: 4.2px; padding: 0; }
       .top-right { gap: 4px; }
       .ibtn { padding: 4px 5px; font-size: 10px; letter-spacing: 0.03em; }
       #app-bezel-bar { height: 36px; padding: 0 6px; gap: 6px; }
@@ -309,12 +337,97 @@
 
     <header id="top-bar">
       <div class="top-left">
-        <pre id="ratgames-logo" title="Reset">██████╗  █████╗ ████████╗ ██████╗  █████╗ ███╗   ███╗███████╗███████╗
-██╔══██╗██╔══██╗╚══██╔══╝██╔════╝ ██╔══██╗████╗ ████║██╔════╝██╔════╝
-██████╔╝███████║   ██║   ██║  ███╗███████║██╔████╔██║█████╗  ███████╗
-██╔══██╗██╔══██║   ██║   ██║   ██║██╔══██║██║╚██╔╝██║██╔══╝  ╚════██║
-██║  ██║██║  ██║   ██║   ╚██████╔╝██║  ██║██║ ╚═╝ ██║███████╗███████║
-╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝    ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝╚══════╝╚══════╝</pre>
+        <div id="ratgames-logo" role="button" tabindex="0" aria-label="STAY AWAKE — Reset view" title="STAY AWAKE — Reset"><span class="sa-letter" data-letter="S">     <span style="color:#8b0010">▄</span><span style="color:#ff1e38">▄▄▄</span><span style="color:#8b0010">▄</span>   
+  <span style="color:#8b0010">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄</span><span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#8c8c8c">▀</span><span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#8c8c8c">▓▀</span><span style="color:#ff1e38">██</span><span style="color:#ff1e38;background-color:#8b0010">▄</span><span style="color:#8b0010">▄</span>
+ <span style="color:#8b0010">█</span><span style="color:#ff1e38">████</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ff1e38">▀▀█</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ff1e38">█▀</span>
+ <span style="color:#ff1e38">█</span><span style="color:#ffffff;background-color:#8b0010">▓</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ff1e38">█▄</span>    <span style="color:#ff1e38">▀</span> 
+  <span style="color:#8c8c8c">▀</span><span style="color:#ffffff;background-color:#8c8c8c">▀</span><span style="color:#ffffff">██</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ffffff">▄</span>    
+    <span style="color:#8c8c8c">▀</span><span style="color:#ffffff">█████</span><span style="color:#ffffff;background-color:#66000a">░░</span><span style="color:#ffffff">▄</span>
+ <span style="color:#8c8c8c">▐</span><span style="color:#ffffff">█▄</span>    <span style="color:#ffffff;background-color:#8b0010">▓</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#b3b3b3">▄▄</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span>
+<span style="color:#ff1e38;background-color:#7a000d">▓</span><span style="color:#ff1e38">██</span><span style="color:#ffffff">████████</span><span style="color:#ffffff;background-color:#7a000d">▓</span><span style="color:#7a000d">▌</span>
+ <span style="color:#ff1e38">▀▀▀▓█████</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#7a000d">▀</span> 
+             </span><span class="sa-letter" data-letter="T">                 
+      <span style="color:#8b0010">▄▄</span><span style="color:#ff1e38">▄▄▄</span><span style="color:#ff1e38;background-color:#8b0010">▄▄</span><span style="color:#ff1e38">████</span>
+ <span style="color:#8b0010">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄▄</span><span style="color:#ff1e38">█████</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ff1e38">█████▀</span> 
+<span style="color:#ff1e38;background-color:#8b0010">▄</span><span style="color:#ff1e38">████</span><span style="color:#ff1e38;background-color:#8c8c8c">▄</span><span style="color:#ff1e38">██</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ff1e38">██</span>      
+     <span style="color:#ff1e38;background-color:#990012">▐</span><span style="color:#ff1e38">█</span><span style="color:#ffffff">██</span><span style="color:#ffffff;background-color:#8b0010">▓</span><span style="color:#ff1e38">█</span>      
+      <span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">███</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span>      
+      <span style="color:#8c8c8c">▐</span><span style="color:#ffffff">████</span><span style="color:#8c8c8c">▌</span>     
+      <span style="color:#ff1e38">▐</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#ffffff">███</span><span style="color:#ff1e38">█</span>     
+       <span style="color:#ff1e38;background-color:#7a000d">▓</span><span style="color:#ff1e38">███</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#7a000d">▌</span>    
+       <span style="color:#7a000d">▀</span><span style="color:#ff1e38">▀</span>        </span><span class="sa-letter" data-letter="A">     <span style="color:#8b0010">▄</span><span style="color:#ff1e38">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄</span>      
+   <span style="color:#ff1e38;background-color:#8b0010">░</span><span style="color:#ff1e38">████▌</span>     
+   <span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#8b0010">▓</span><span style="color:#ff1e38">█▌</span>    
+  <span style="color:#ff1e38">▐█</span><span style="color:#ffffff">█████</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ff1e38">▌</span>   
+  <span style="color:#990012;background-color:#8c8c8c">░</span><span style="color:#ffffff">███████</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span>   
+ <span style="color:#8c8c8c">▐</span><span style="color:#ffffff">███</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span> <span style="color:#ffffff">▀███</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span>  
+ <span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">██████████</span><span style="color:#8c8c8c">▌</span> 
+<span style="color:#ff1e38">▐█</span><span style="color:#ffffff">██</span><span style="color:#ff1e38">██</span><span style="color:#ffffff">█▀██</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#ffffff">██</span><span style="color:#8c8c8c">▌</span>
+<span style="color:#ff1e38;background-color:#7a000d">▀▓</span><span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#8c8c8c">▓</span>    <span style="color:#ff1e38">▐█</span><span style="color:#ffffff">██</span><span style="color:#ff1e38">██</span>
+         <span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#ff1e38">▀▀</span><span style="color:#7a000d">▀</span></span><span class="sa-letter" data-letter="Y">             <span style="color:#8b0010">▄▄</span> 
+<span style="color:#8b0010">▄▄</span><span style="color:#ff1e38">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄</span><span style="color:#8b0010">▄</span>     <span style="color:#ff1e38;background-color:#8b0010">▄▄▄</span><span style="color:#ff1e38;background-color:#8c8c8c">▀▓</span><span style="color:#ff1e38">▌</span>
+<span style="color:#ff1e38">█████</span><span style="color:#8b0010">█</span>   <span style="color:#8b0010">▐</span><span style="color:#ff1e38">█████▌</span>
+<span style="color:#ff1e38">██</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ff1e38">██</span><span style="color:#8b0010">▌</span>   <span style="color:#ff1e38;background-color:#8b0010">▐▓</span><span style="color:#ffffff;background-color:#8c8c8c">▄</span><span style="color:#ff1e38;background-color:#8c8c8c">▓</span><span style="color:#ff1e38">█▌</span>
+<span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">█████</span><span style="color:#8c8c8c">▌</span>   <span style="color:#ffffff;background-color:#990012">▐</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#66000a">██</span><span style="color:#ff1e38">█</span>
+<span style="color:#8c8c8c">▐</span><span style="color:#ffffff">█████████</span><span style="color:#ff3b4e;background-color:#8c8c8c">▓</span><span style="color:#ffffff">██</span><span style="color:#b3b3b3">██</span><span style="color:#b3b3b3;background-color:#8b0010">▒</span>
+ <span style="color:#8c8c8c">▀</span><span style="color:#ffffff">▀▀▀▀▀</span><span style="color:#ffffff;background-color:#8c8c8c">▀▀▀▀</span><span style="color:#ffffff">████</span><span style="color:#ff1e38;background-color:#8c8c8c">░</span>
+<span style="color:#ff1e38">▐█</span><span style="color:#ffffff">███</span><span style="color:#8c8c8c">▌</span>    <span style="color:#8c8c8c">▐</span><span style="color:#ffffff">▓██</span><span style="color:#ff1e38">██</span>
+<span style="color:#7a000d">▐</span><span style="color:#ff1e38">███▓██▄▄▄████</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#990012">▀</span>
+ <span style="color:#990012">▀</span><span style="color:#8c8c8c">▀▀▀</span><span style="color:#ffffff">▀</span><span style="color:#ff1e38">▀▀▀▀</span><span style="color:#ffffff">▀</span><span style="color:#8c8c8c">▀▀</span><span style="color:#990012">▀</span>  </span><span class="sa-space" aria-hidden="true">    
+    
+    
+    
+    
+    
+    
+    
+    
+    </span><span class="sa-letter" data-letter="A">     <span style="color:#8b0010">▄</span><span style="color:#ff1e38">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄</span>      
+   <span style="color:#ff1e38;background-color:#8b0010">░</span><span style="color:#ff1e38">████▌</span>     
+   <span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#8b0010">▓</span><span style="color:#ff1e38">█▌</span>    
+  <span style="color:#ff1e38">▐█</span><span style="color:#ffffff">█████</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ff1e38">▌</span>   
+  <span style="color:#990012;background-color:#8c8c8c">░</span><span style="color:#ffffff">███████</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span>   
+ <span style="color:#8c8c8c">▐</span><span style="color:#ffffff">███</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span> <span style="color:#ffffff">▀███</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span>  
+ <span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">██████████</span><span style="color:#8c8c8c">▌</span> 
+<span style="color:#ff1e38">▐█</span><span style="color:#ffffff">██</span><span style="color:#ff1e38">██</span><span style="color:#ffffff">█▀██</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#ffffff">██</span><span style="color:#8c8c8c">▌</span>
+<span style="color:#ff1e38;background-color:#7a000d">▀▓</span><span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#8c8c8c">▓</span>    <span style="color:#ff1e38">▐█</span><span style="color:#ffffff">██</span><span style="color:#ff1e38">██</span>
+         <span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#ff1e38">▀▀</span><span style="color:#7a000d">▀</span></span><span class="sa-letter" data-letter="W">                     
+    <span style="color:#8b0010">▄▄</span>  <span style="color:#8b0010">▄</span><span style="color:#ff1e38">▄</span><span style="color:#8b0010">▄</span>    <span style="color:#8b0010">▄</span><span style="color:#ff1e38">▄</span><span style="color:#8b0010">▄</span>   
+  <span style="color:#8b0010">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄</span><span style="color:#ff1e38">█</span><span style="color:#8b0010">▌</span>  <span style="color:#8b0010">▐</span><span style="color:#ff1e38">██</span><span style="color:#8b0010">█</span>   <span style="color:#8b0010">▐</span><span style="color:#ff1e38">██</span><span style="color:#8b0010">█</span>  
+ <span style="color:#ff1e38;background-color:#990012">▒</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ffffff">██</span><span style="color:#8c8c8c">▌</span>  <span style="color:#8b0010">▐</span><span style="color:#ff1e38">█</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ffffff">█</span><span style="color:#ff1e38">█</span>  <span style="color:#8b0010">▐</span><span style="color:#ff1e38">█</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ffffff">█</span><span style="color:#ff1e38">█</span> 
+<span style="color:#ffffff;background-color:#990012">░</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#ffffff">███</span><span style="color:#8c8c8c">▌</span>   <span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">██</span><span style="color:#ffffff;background-color:#8b0010">▓</span><span style="color:#8c8c8c">▌</span>  <span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">██</span><span style="color:#ffffff;background-color:#8b0010">▓</span><span style="color:#8c8c8c">▌</span>
+<span style="color:#8c8c8c">▐</span><span style="color:#ffffff">████</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span>   <span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">███</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span>  <span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">███</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span>
+ <span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">███</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#8c8c8c">▄</span> <span style="color:#8c8c8c">▄</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#ffffff">████</span> <span style="color:#8c8c8c">▄</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#ffffff">██</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span> 
+ <span style="color:#ff1e38">▀██</span><span style="color:#ffffff">███</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#ffffff">███</span><span style="color:#ff1e38">█</span><span style="color:#ffffff">█</span><span style="color:#ff1e38">██</span><span style="color:#ffffff">███</span><span style="color:#ff1e38">█</span>  
+   <span style="color:#ff1e38">▀▀▀</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#ff1e38">▀</span>  <span style="color:#ff1e38">▀██</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#ff1e38">▀</span>    
+                     </span><span class="sa-letter" data-letter="A">     <span style="color:#8b0010">▄</span><span style="color:#ff1e38">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄</span>      
+   <span style="color:#ff1e38;background-color:#8b0010">░</span><span style="color:#ff1e38">████▌</span>     
+   <span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#8b0010">▓</span><span style="color:#ff1e38">█▌</span>    
+  <span style="color:#ff1e38">▐█</span><span style="color:#ffffff">█████</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ff1e38">▌</span>   
+  <span style="color:#990012;background-color:#8c8c8c">░</span><span style="color:#ffffff">███████</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span>   
+ <span style="color:#8c8c8c">▐</span><span style="color:#ffffff">███</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span> <span style="color:#ffffff">▀███</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span>  
+ <span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">██████████</span><span style="color:#8c8c8c">▌</span> 
+<span style="color:#ff1e38">▐█</span><span style="color:#ffffff">██</span><span style="color:#ff1e38">██</span><span style="color:#ffffff">█▀██</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#ffffff">██</span><span style="color:#8c8c8c">▌</span>
+<span style="color:#ff1e38;background-color:#7a000d">▀▓</span><span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#8c8c8c">▓</span>    <span style="color:#ff1e38">▐█</span><span style="color:#ffffff">██</span><span style="color:#ff1e38">██</span>
+         <span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#ff1e38">▀▀</span><span style="color:#7a000d">▀</span></span><span class="sa-letter" data-letter="K">             <span style="color:#8b0010">▄</span>  
+<span style="color:#8b0010">▄▄</span><span style="color:#ff1e38">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄</span><span style="color:#8b0010">▄</span>     <span style="color:#ff1e38;background-color:#8b0010">▄▄▄</span><span style="color:#ff1e38;background-color:#8c8c8c">▀</span><span style="color:#8b0010">▄</span> 
+<span style="color:#ff1e38">█████</span><span style="color:#8b0010">█</span>   <span style="color:#8b0010">▐</span><span style="color:#ff1e38">█████▌</span>
+<span style="color:#ff1e38">██</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ff1e38">██</span><span style="color:#8b0010">▌</span>   <span style="color:#ff1e38;background-color:#8b0010">▐▓</span><span style="color:#ffffff;background-color:#8c8c8c">▄</span><span style="color:#ff1e38;background-color:#8c8c8c">▓</span><span style="color:#ff1e38">█</span><span style="color:#8b0010">▌</span>
+<span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">█████</span><span style="color:#8c8c8c">▌</span> <span style="color:#8c8c8c">▄</span><span style="color:#ffffff;background-color:#8c8c8c">▐▓</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#ff1e38;background-color:#8b0010">▀</span><span style="color:#8b0010">▀</span> 
+<span style="color:#8c8c8c">▐</span><span style="color:#ffffff">█████████</span><span style="color:#ff3b4e;background-color:#8c8c8c">▓</span><span style="color:#ffffff">██</span><span style="color:#8c8c8c">▄</span>  
+<span style="color:#8c8c8c">▐</span><span style="color:#ffffff">█████▀</span><span style="color:#8c8c8c">▀</span><span style="color:#ffffff;background-color:#8c8c8c">▀▀█</span><span style="color:#ffffff">████</span><span style="color:#8c8c8c">░</span>
+<span style="color:#ff1e38">▐█</span><span style="color:#ffffff">████</span>   <span style="color:#8c8c8c">▀</span><span style="color:#ffffff;background-color:#8c8c8c">▀</span><span style="color:#ffffff">▓██</span><span style="color:#ff1e38">██</span>
+<span style="color:#7a000d">▐</span><span style="color:#ff1e38">███▓</span><span style="color:#ffffff">█</span>     <span style="color:#ff1e38">▀██</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#ff1e38">▀</span>
+                </span><span class="sa-letter" data-letter="E">     <span style="color:#8b0010">▄</span><span style="color:#ff1e38">▄▄▄▄▄▄</span><span style="color:#8b0010">▄</span>    
+   <span style="color:#8b0010">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄</span><span style="color:#ff1e38">██</span><span style="color:#ff1e38;background-color:#8c8c8c">▓▀▀▀</span><span style="color:#ff1e38">██</span><span style="color:#ff1e38;background-color:#8b0010">▓▄</span><span style="color:#ff1e38">▄</span> 
+ <span style="color:#8b0010">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄</span><span style="color:#ff1e38">███</span><span style="color:#ff1e38;background-color:#8c8c8c">▄</span><span style="color:#ff1e38">████</span><span style="color:#ff1e38;background-color:#8c8c8c">▓▄</span><span style="color:#ff1e38">██▀</span> 
+<span style="color:#ff1e38">▐█</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#8b0010">▓</span><span style="color:#ff1e38">█▀</span>    <span style="color:#ff1e38">▀▀█</span>   
+ <span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">███████</span><span style="color:#ffffff;background-color:#8c8c8c">▒</span><span style="color:#8c8c8c">▌</span>      
+<span style="color:#8c8c8c">▐</span><span style="color:#ffffff">██</span><span style="color:#66000a">██</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#8c8c8c">▌</span>          
+ <span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#b3b3b3">▄▄</span><span style="color:#ffffff">██</span><span style="color:#ffffff;background-color:#8c8c8c">▄</span><span style="color:#8c8c8c">▄</span>        
+  <span style="color:#8c8c8c">▀</span><span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ff1e38">██</span><span style="color:#ffffff">███</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#ffffff">████</span><span style="color:#ffffff;background-color:#7a000d">▓░</span><span style="color:#7a000d">█</span>
+     <span style="color:#ff1e38">▀▀▀</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#ff1e38">██████</span><span style="color:#ff1e38;background-color:#7a000d">▓</span> 
+                 </span></div>
         <span id="pulse-dot"></span>
       </div>
       <div class="top-right-col">
@@ -2083,6 +2196,52 @@
       });
     }
 
+</script>
+
+<script>
+(() => {
+  const GLYPHS = '░▒▓█▄▀▌▐#@%*+/\\=';
+  const letters = document.querySelectorAll('#ratgames-logo .sa-letter');
+  letters.forEach((el) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeValue && /\S/.test(n.nodeValue)) {
+        nodes.push({ node: n, orig: n.nodeValue });
+      }
+    }
+    let timer = null;
+    const scramble = () => {
+      for (let i = 0; i < nodes.length; i++) {
+        const orig = nodes[i].orig;
+        let out = '';
+        for (let j = 0; j < orig.length; j++) {
+          const ch = orig[j];
+          if (ch === ' ' || ch === '\n') {
+            out += ch;
+          } else if (Math.random() < 0.34) {
+            out += GLYPHS[(Math.random() * GLYPHS.length) | 0];
+          } else {
+            out += ch;
+          }
+        }
+        nodes[i].node.nodeValue = out;
+      }
+    };
+    const restore = () => {
+      if (timer) { clearInterval(timer); timer = null; }
+      for (let i = 0; i < nodes.length; i++) {
+        nodes[i].node.nodeValue = nodes[i].orig;
+      }
+    };
+    el.addEventListener('mouseenter', () => {
+      scramble();
+      if (!timer) timer = setInterval(scramble, 55);
+    });
+    el.addEventListener('mouseleave', restore);
+  });
+})();
 </script>
 </body>
 </html>

@@ -574,17 +574,18 @@
   const camera = new THREE.OrthographicCamera(-7, 7, 5, -5, 0.1, 100);
   let camAngle = Math.PI * 0.25, targetCamAngle = Math.PI * 0.25;
   let camZoom = 1.0, targetCamZoom = 1.0;
-  const DEFAULT_LOOK = new THREE.Vector3(0, 1.35, 1.05);
+  const DEFAULT_LOOK = new THREE.Vector3(0, 1.05, 0.95);
   const camLook = DEFAULT_LOOK.clone();
 
   function updateCamera() {
     const aspect = window.innerWidth / window.innerHeight;
-    const view = 8.4 / camZoom;
+    const view = 6.25 / camZoom;
     camera.left = -view * aspect; camera.right = view * aspect;
     camera.top = view; camera.bottom = -view;
     camera.updateProjectionMatrix();
-    const r = 18.5;
-    camera.position.set(camLook.x + Math.cos(camAngle) * r, camLook.y + 9.85, camLook.z + Math.sin(camAngle) * r);
+    // Steeper cinematic downward angle, zoomed in closer on the witch, counter & storefront
+    const r = 13.8;
+    camera.position.set(camLook.x + Math.cos(camAngle) * r, camLook.y + 13.6, camLook.z + Math.sin(camAngle) * r);
     camera.lookAt(camLook);
   }
   // Raised light-shader text layer (shares exact 3D camera, sits above world & CRT)
@@ -1307,8 +1308,10 @@
     b[WB.hips].rotation.y = -0.18 + sway * 0.18;
     b[WB.spine].rotation.x = 0.14 + Math.sin(swirl) * 0.05;
     b[WB.chest].rotation.z = sway * 0.10;
-    b[WB.head].rotation.z = -sway * 0.14;
-    b[WB.head].rotation.y = 0.16 - sway * 0.16;
+    b[WB.neck].rotation.x = -0.10;
+    b[WB.head].rotation.x = -0.26 + Math.sin(swirl) * 0.04;
+    b[WB.head].rotation.z = -sway * 0.12;
+    b[WB.head].rotation.y = 0.16 - sway * 0.14;
     b[WB.upperArmR].rotation.set(-0.85 + Math.sin(swirl) * 0.24 * boost, -0.35 + Math.cos(swirl) * 0.28, 0.24);
     b[WB.lowerArmR].rotation.set(-0.55 + Math.cos(swirl) * 0.28, 0, 0.22);
     b[WB.handR].rotation.z = Math.sin(swirl * 2.0) * 0.38;
@@ -1366,13 +1369,13 @@
   const flatFloorMat = new THREE.MeshBasicMaterial({ map: makeHandDrawnFloorTex() });
   const flatWallMat  = new THREE.MeshBasicMaterial({ map: makeHandDrawnWallTex() });
 
-  // Larger, more spacious store plinth (12.6 x 11.2) with crisp silhouette edge & zero noisy floor grid
-  const shopPlinth = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.64, 11.2), flatFloorMat);
+  // Generous expanded store plinth (16.8 x 14.6) with wide open space for diegetic upgrades
+  const shopPlinth = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.64, 14.6), flatFloorMat);
   shopPlinth.position.set(0, -0.34, 0.45);
   shopGroup.add(shopPlinth);
   const plinthEdge = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(12.64, 0.66, 11.24)),
-    new THREE.LineBasicMaterial({ color: 0x7dd3c8, transparent: true, opacity: 0.65 })
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(16.84, 0.66, 14.64)),
+    new THREE.LineBasicMaterial({ color: 0x7dd3c8, transparent: true, opacity: 0.55 })
   );
   plinthEdge.position.copy(shopPlinth.position);
   shopGroup.add(plinthEdge);
@@ -1438,11 +1441,11 @@
   const numericStreamTex = createNumericStreamTexture();
   // Large transparent foreground highway in front of the expanded store
   const streamBelt = new THREE.Mesh(
-    new THREE.PlaneGeometry(17.5, 2.35),
+    new THREE.PlaneGeometry(23.0, 2.65),
     new THREE.MeshBasicMaterial({ map: numericStreamTex, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthWrite: false })
   );
   streamBelt.rotation.x = -Math.PI / 2;
-  streamBelt.position.set(0.0, 0.04, 6.25);
+  streamBelt.position.set(0.0, 0.04, 8.45);
   dataStreamGroup.add(streamBelt);
 
   // Pure parallel transparent highway (no bars/rails): ambient passersby cruise straight past;
@@ -1454,18 +1457,18 @@
       transparent: true, depthWrite: false,
     }));
     spr.scale.set(1.12, 0.46, 1);
-    spr.userData = { offset: idx / 8, laneZ: 5.65 + (idx % 3) * 0.58 };
+    spr.userData = { offset: idx / 8, laneZ: 7.75 + (idx % 3) * 0.68 };
     dataStreamGroup.add(spr);
     return spr;
   });
 
   // BAKED-IN DIORAMA FLOOR LEDGER (Front apron, zero DOM HUD!)
-  // Expanded flat hand-drawn cutaway walls (larger store, less noise)
-  const backWallMesh = new THREE.Mesh(new THREE.BoxGeometry(12.4, 4.35, 0.26), flatWallMat);
-  backWallMesh.position.set(0, 2.18, -5.05);
+  // Expanded flat hand-drawn cutaway walls (generous room for diegetic upgrades)
+  const backWallMesh = new THREE.Mesh(new THREE.BoxGeometry(16.6, 4.85, 0.26), flatWallMat);
+  backWallMesh.position.set(0, 2.42, -6.65);
   shopGroup.add(backWallMesh);
-  const leftWallMesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 4.35, 10.9), flatWallMat);
-  leftWallMesh.position.set(-6.18, 2.18, 0.35);
+  const leftWallMesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 4.85, 14.2), flatWallMat);
+  leftWallMesh.position.set(-8.28, 2.42, 0.35);
   shopGroup.add(leftWallMesh);
 
   // Wall-Projected Hover Text Display (projected cleanly on Back Wall + Left Wall instead of floating room sprites)
@@ -1478,7 +1481,7 @@
     new THREE.PlaneGeometry(6.8, 1.25),
     new THREE.MeshBasicMaterial({ map: hoverWallTex, transparent: true, opacity: 0.96, depthWrite: false })
   );
-  backWallHoverProj.position.set(0.0, 1.55, -4.88);
+  backWallHoverProj.position.set(0.0, 1.75, -6.48);
   shopGroup.add(backWallHoverProj);
 
   const leftWallHoverProj = new THREE.Mesh(
@@ -1486,7 +1489,7 @@
     new THREE.MeshBasicMaterial({ map: hoverWallTex, transparent: true, opacity: 0.92, depthWrite: false })
   );
   leftWallHoverProj.rotation.y = Math.PI / 2;
-  leftWallHoverProj.position.set(-6.00, 2.35, 0.55);
+  leftWallHoverProj.position.set(-8.10, 2.45, 0.55);
   shopGroup.add(leftWallHoverProj);
 
   let _lastWallHoverKey = '';
@@ -1524,7 +1527,7 @@
     new THREE.PlaneGeometry(6.6, 1.80),
     makeLightTextMat(wallTex, 0.99)
   );
-  backWallHud.position.set(0.0, 3.25, -4.86);
+  backWallHud.position.set(0.0, 3.55, -6.46);
   backWallHud.renderOrder = 6;
   textScene.add(backWallHud);
 
@@ -1625,17 +1628,19 @@
   registerHit(counterHit, 'serve');
 
   // --- 3D RNG EMITTER PEDESTAL ---
-  const rngGrp = new THREE.Group(); rngGrp.position.set(1.42, 1.04, 0.08); counterGrp.add(rngGrp);
-  addPart(rngGrp, new THREE.CylinderGeometry(0.24, 0.30, 0.16, 6), matIron, [0, 0.08, 0], null, 'white', 1.07);
+  // Crystal Chime moved prominently IN FRONT of the counter/storefront
+  const rngGrp = new THREE.Group(); rngGrp.position.set(1.95, 0.04, 2.55); shopGroup.add(rngGrp);
+  addPart(rngGrp, new THREE.CylinderGeometry(0.22, 0.34, 0.86, 6), matStone, [0, 0.43, 0], null, 'white', 1.04);
+  addPart(rngGrp, new THREE.CylinderGeometry(0.26, 0.32, 0.16, 6), matIron, [0, 0.92, 0], null, 'white', 1.07);
   const rngCoreMat = makePSXMat(0x7dd3c8, 0x265c66, 0xfacc15, 0.35);
   rngCoreMat.uniforms.uGlowCol.value.setHex(0xfacc15);
   const rngCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), rngCoreMat);
-  rngCrystal.position.set(0, 0.44, 0); rngGrp.add(rngCrystal);
+  rngCrystal.position.set(0, 1.36, 0); rngGrp.add(rngCrystal);
   const rngRingMat = new THREE.MeshBasicMaterial({ color: 0x7dd3c8, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
   const rngRing = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.34, 16), rngRingMat);
-  rngRing.rotation.x = -Math.PI / 2; rngRing.position.set(0, 0.20, 0); rngGrp.add(rngRing);
+  rngRing.rotation.x = -Math.PI / 2; rngRing.position.set(0, 1.08, 0); rngGrp.add(rngRing);
   const rngHit = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.98, 8), new THREE.MeshBasicMaterial({ visible: false }));
-  rngHit.position.set(0, 0.45, 0); rngGrp.add(rngHit);
+  rngHit.position.set(0, 1.25, 0); rngGrp.add(rngHit);
   registerHit(rngHit, 'rng');
 
   // --- 3 APOTHECARY CABINETS ---
@@ -1696,7 +1701,7 @@
   });
 
   // --- SCULPTED CAULDRON + VISUAL TEMP ---
-  const cauldronGrp = new THREE.Group(); cauldronGrp.position.set(-4.05, 0.04, 1.65); shopGroup.add(cauldronGrp);
+  const cauldronGrp = new THREE.Group(); cauldronGrp.position.set(-4.85, 0.04, 1.55); shopGroup.add(cauldronGrp);
 
   addPart(cauldronGrp, new THREE.CylinderGeometry(0.07, 0.07, 1.05, 5), matLog, [0, 0.07, 0], [0, 0.4, Math.PI / 2], null);
   addPart(cauldronGrp, new THREE.CylinderGeometry(0.07, 0.07, 1.05, 5), matLog, [0, 0.07, 0], [0, -0.5, Math.PI / 2], null);
@@ -1744,7 +1749,7 @@
   registerHit(caulHit, 'brew');
 
   // --- LARGER INTERACTIVE SHROOM PLANTER ---
-  const planterGrp = new THREE.Group(); planterGrp.position.set(4.15, 0.04, 1.15); shopGroup.add(planterGrp);
+  const planterGrp = new THREE.Group(); planterGrp.position.set(5.05, 0.04, 1.05); shopGroup.add(planterGrp);
   addPart(planterGrp, new THREE.BoxGeometry(1.7, 0.56, 1.7), matPlanter, [0, 0.28, 0], null, 'red', 1.03);
   const shrooms = [];
   [[-0.45,0.56,-0.38],[0.40,0.56,-0.28],[0,0.56,0.16],[-0.40,0.56,0.44],[0.45,0.56,0.42],[0.02,0.56,-0.46]].forEach(([sx, sy, sz], i) => {
@@ -1784,7 +1789,7 @@
 
   // --- PLANTER 2: MOONHERB TERRARIUM (planter >= 1) ---
   const herbPlanterGrp = new THREE.Group();
-  herbPlanterGrp.position.set(4.55, 0.04, -1.25);
+  herbPlanterGrp.position.set(6.05, 0.04, -1.65);
   herbPlanterGrp.visible = false;
   shopGroup.add(herbPlanterGrp);
   addPart(herbPlanterGrp, new THREE.BoxGeometry(1.32, 0.50, 1.32), matPlanter, [0, 0.25, 0], null, 'mint', 1.03);
@@ -1801,7 +1806,7 @@
 
   // --- PLANTER 3: STARSPORE CRYSTAL BED (planter >= 3) ---
   const sporePlanterGrp = new THREE.Group();
-  sporePlanterGrp.position.set(4.55, 0.04, -3.25);
+  sporePlanterGrp.position.set(6.05, 0.04, -4.35);
   sporePlanterGrp.visible = false;
   shopGroup.add(sporePlanterGrp);
   addPart(sporePlanterGrp, new THREE.CylinderGeometry(0.68, 0.78, 0.52, 6), matCauldron, [0, 0.26, 0], null, 'gold', 1.04);
@@ -1818,7 +1823,7 @@
 
   // --- CHARM RACK: CLICKABLE TALISMAN CHIME LOOM (charms >= 1 || act >= 1) ---
   const charmRackGrp = new THREE.Group();
-  charmRackGrp.position.set(2.65, 0.04, -3.45);
+  charmRackGrp.position.set(3.45, 0.04, -4.85);
   charmRackGrp.visible = false;
   shopGroup.add(charmRackGrp);
   addPart(charmRackGrp, new THREE.BoxGeometry(0.10, 1.55, 0.10), matWood, [-0.52, 0.78, 0], null, 'white', 1.06);
@@ -1837,7 +1842,7 @@
 
   // --- RELIC PEDESTAL: CLICKABLE ASTRAL ANVIL (relics >= 1 || act >= 2) ---
   const relicPedGrp = new THREE.Group();
-  relicPedGrp.position.set(-3.25, 0.04, -3.25);
+  relicPedGrp.position.set(-4.25, 0.04, -4.65);
   relicPedGrp.visible = false;
   shopGroup.add(relicPedGrp);
   addPart(relicPedGrp, new THREE.CylinderGeometry(0.42, 0.54, 0.82, 6), matCauldron, [0, 0.41, 0], null, 'white', 1.05);
@@ -1851,7 +1856,7 @@
 
   // --- CAULDRON ALEMBIC STILL: CLICKABLE HQ CONDENSER (cauldron >= 1) ---
   const stillGrp = new THREE.Group();
-  stillGrp.position.set(-4.85, 0.04, -0.55);
+  stillGrp.position.set(-6.45, 0.04, -1.25);
   stillGrp.visible = false;
   shopGroup.add(stillGrp);
   addPart(stillGrp, new THREE.CylinderGeometry(0.32, 0.38, 0.56, 7), matWood, [0, 0.28, 0], null, 'gold', 1.05);
@@ -1864,7 +1869,7 @@
 
   // --- SIGNAGE BELL POST: CLICKABLE VIP SUMMONER (signage >= 1) ---
   const signBellGrp = new THREE.Group();
-  signBellGrp.position.set(-2.45, 0.04, 3.25);
+  signBellGrp.position.set(-2.45, 0.04, 3.85);
   signBellGrp.visible = false;
   shopGroup.add(signBellGrp);
   addPart(signBellGrp, new THREE.CylinderGeometry(0.06, 0.08, 1.62, 5), matWood, [0, 0.81, 0], null, 'white', 1.06);
@@ -1878,7 +1883,7 @@
 
   // --- AETHER SPIRE: CLICKABLE CREDIT/RNG OBELISK (wireframe >= 1) ---
   const aetherSpireGrp = new THREE.Group();
-  aetherSpireGrp.position.set(0.0, 0.04, -3.85);
+  aetherSpireGrp.position.set(0.0, 0.04, -5.25);
   aetherSpireGrp.visible = false;
   shopGroup.add(aetherSpireGrp);
   addPart(aetherSpireGrp, new THREE.CylinderGeometry(0.32, 0.44, 0.36, 6), matCauldron, [0, 0.18, 0], null, 'mint', 1.05);
@@ -2147,7 +2152,7 @@
     while (usedSlots.has(slotIdx) && slotIdx < maxQ) slotIdx++;
     const slotX = (slotIdx - (maxQ - 1) / 2) * 1.25 - 0.35;
     const maxPat = 44 + sumBranch('signage') * 1.4;
-    const cust = { id: state.nextCustId++, want, vip, fn, slotIdx, slotX, patience: maxPat, maxPat, x: -8.2, z: 6.25, onHighway: true };
+    const cust = { id: state.nextCustId++, want, vip, fn, slotIdx, slotX, patience: maxPat, maxPat, x: -10.8, z: 8.45, onHighway: true };
     state.customers.push(cust);
     createCustomerMesh(cust);
   }
@@ -3011,14 +3016,14 @@
     for (let si = 0; si < br3wStreamFns.length; si++) {
       const spr = br3wStreamFns[si];
       const p = (wtSec * 0.13 + spr.userData.offset) % 1.0;
-      spr.position.set(-8.6 + p * 17.2, 0.36 + Math.sin(wtSec * 2.4 + spr.userData.offset * 12) * 0.07, spr.userData.laneZ);
+      spr.position.set(-11.2 + p * 22.4, 0.36 + Math.sin(wtSec * 2.4 + spr.userData.offset * 12) * 0.07, spr.userData.laneZ);
       spr.material.opacity = p < 0.08 ? p / 0.08 : p > 0.92 ? (1.0 - p) / 0.08 : 0.88;
     }
     bellMesh.rotation.y += dt * 0.8;
 
     const rngReady = state.rushCharge >= 100 || state.rushLeft > 0;
     rngCrystal.rotation.y += dt * (rngReady ? 3.8 : 1.1);
-    rngCrystal.position.y = 0.44 + Math.sin(tSec * (rngReady ? 7.0 : 2.6)) * 0.06;
+    rngCrystal.position.y = 1.36 + Math.sin(tSec * (rngReady ? 7.0 : 2.6)) * 0.07;
     rngRing.scale.setScalar(0.55 + (state.rushLeft > 0 ? 0.65 : (state.rushCharge / 100) * 0.55));
     rngRingMat.color.setHex(rngReady ? 0xfacc15 : 0x7dd3c8);
 
