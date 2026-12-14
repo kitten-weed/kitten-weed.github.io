@@ -33,18 +33,26 @@
     canvas#creature-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 6; pointer-events: none; }
 
     #top-bar {
-      position: absolute; top: 0; left: 0; right: 0; z-index: 20;
-      display: flex; align-items: flex-start; justify-content: space-between;
-      padding: 10px 16px; pointer-events: none;
+      position: absolute; top: 0; left: 0; right: 0; z-index: 25;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      gap: 14px; padding: 12px 14px 6px; pointer-events: none;
     }
     .top-left {
-      display: flex; align-items: center; gap: 10px;
-      pointer-events: auto;
+      position: relative; z-index: 1; width: 100%;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none; padding: 2px 0;
     }
-    .top-right-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: auto; }
-    .top-right { display: flex; align-items: center; gap: 8px; }
-    .ai-tag { background: transparent; border: none; font-family: 'Press Start 2P', monospace; font-size: 7px; letter-spacing: 0.14em; color: rgba(236, 238, 242, 0.42); padding: 2px 2px 0 4px; cursor: pointer; transition: color 0.15s; }
-    .ai-tag:hover { color: var(--ink); }
+    .top-right-col {
+      position: relative; z-index: 5;
+      display: flex; flex-direction: row; align-items: center; justify-content: center;
+      gap: 20px; pointer-events: none; flex-wrap: wrap;
+    }
+    .top-right {
+      display: flex; align-items: center; justify-content: center;
+      gap: 26px; flex-wrap: wrap; pointer-events: none;
+    }
+    .ai-tag { background: transparent; border: none; font-family: 'Press Start 2P', monospace; font-size: 9px; font-weight: 900; letter-spacing: 0.14em; color: rgba(236, 238, 242, 0.42); padding: 2px 2px 0 4px; cursor: pointer; transition: color 0.15s; }
+    .ai-tag:hover { color: #ffffff; transform: perspective(300px) translateY(-2px) scale(1.12); text-shadow: 0 1px 0 #ff1e38, 0 2px 0 #7a0010, 0 5px 10px rgba(255,30,56,0.6); }
     #ai-pop { position: absolute; right: 16px; top: 70px; z-index: 36; width: min(92vw, 410px); background: rgba(5, 6, 9, 0.96); border: 1px solid var(--ink); padding: 14px; box-shadow: 0 0 32px rgba(255, 30, 56, 0.2); display: none; flex-direction: column; gap: 10px; }
     #ai-pop.open { display: flex; }
     .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: 'Press Start 2P', monospace; font-size: 9px; line-height: 1.5; color: var(--red); }
@@ -52,23 +60,27 @@
     .ai-close:hover { border-color: var(--red); color: var(--red); }
     .ai-body { font-size: 12px; line-height: 1.6; color: var(--ink); user-select: text; -webkit-user-select: text; }
     #ratgames-logo {
-      display: inline-flex; align-items: flex-start;
+      display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 14px;
       font-family: 'Courier New', Courier, monospace; font-weight: 700;
-      font-size: clamp(5px, 0.85vw, 10.5px); line-height: 1.15; white-space: pre;
+      font-size: clamp(7.4px, 1.12vw, 19.5px); line-height: 1.24; white-space: pre;
       background: transparent; color: #ffffff;
       padding: 0; margin: 0; border: none; cursor: pointer; user-select: none;
-      overflow: visible;
+      overflow: visible; pointer-events: none;
     }
-    #ratgames-logo .sa-letter,
-    #ratgames-logo .sa-space {
-      display: inline-block; white-space: pre; position: relative;
-      transform-origin: center center;
+    #ratgames-logo .sa-col {
+      display: inline-flex; flex-direction: row; align-items: flex-start; gap: 0;
+      pointer-events: none;
+    }
+    #ratgames-logo .sa-letter {
+      display: block; white-space: pre; position: relative;
+      transform-origin: center center; pointer-events: auto;
     }
     #ratgames-logo .sa-letter {
       transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.14s ease;
       will-change: transform, filter;
     }
-    #ratgames-logo .sa-letter:hover {
+    #ratgames-logo .sa-letter:hover,
+    #ratgames-logo .sa-letter.sa-active {
       z-index: 6;
       filter: drop-shadow(0 0 8px rgba(255, 30, 56, 0.85)) brightness(1.15);
       animation: sa-ascii-shake 0.18s steps(2, end) infinite;
@@ -81,22 +93,60 @@
       80%  { transform: scale(1.27) translate(1.4px, -1.4px) rotate(1.8deg); }
       100% { transform: scale(1.26) translate(0px, 0px) rotate(0deg); }
     }
-    #pulse-dot {
-      width: 7px; height: 7px; background: var(--green); box-shadow: 0 0 8px var(--green);
-      display: inline-block;
-    }
+    #pulse-dot { display: none !important; }
     #pulse-dot.hot { background: var(--red); box-shadow: 0 0 10px var(--red); }
 
-    .ibtn {
-      background: rgba(5, 6, 9, 0.84); color: var(--muted);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 5px 9px; font-family: var(--font); font-size: 12px;
-      letter-spacing: 0.08em; cursor: pointer; transition: all 0.14s;
+    .ibtn.poly3d {
+      --p-face: #ffffff;
+      --p-edge: #ff1e38;
+      --p-deep: #4a000b;
+      --p-glow: rgba(255, 30, 56, 0.78);
+      --rx: 18deg;
+      --ry: -12deg;
+      --ty: 0px;
+      --sc: 1;
+      position: relative; z-index: 30;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 8px 12px;
+      background: transparent !important; border: none !important; box-shadow: none !important;
+      color: var(--p-face); text-decoration: none; cursor: pointer;
+      pointer-events: auto; user-select: none;
+      transform-style: preserve-3d;
+      transform: perspective(640px) translateY(var(--ty)) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--sc));
+      transition: transform 0.18s cubic-bezier(0.22, 1.45, 0.36, 1);
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      font-size: clamp(22px, 2.2vw, 34px); font-weight: 900; letter-spacing: 0.04em;
+      line-height: 1;
     }
-    .ibtn:hover { color: var(--ink); border-color: var(--ink); }
-    .ibtn.on { color: var(--red); border-color: var(--red); }
-    .ibtn.gold { color: var(--gold); border-color: rgba(245, 197, 66, 0.5); }
-    .ibtn.gold:hover { background: var(--gold); color: #090704; }
+    .ibtn.poly3d:hover {
+      --ty: -7px;
+      --sc: 1.18;
+    }
+    .ibtn.poly3d:active {
+      --ty: 4px;
+      --sc: 0.94;
+    }
+    .ibtn.poly3d .poly3d-stack {
+      position: relative; display: inline-block;
+      transform-style: preserve-3d;
+      white-space: nowrap;
+    }
+    .ibtn.poly3d .poly3d-layer {
+      position: absolute; left: 0; top: 0;
+      white-space: nowrap; pointer-events: none;
+    }
+    .ibtn.poly3d .poly3d-front {
+      position: relative; display: inline-block;
+      white-space: nowrap;
+      color: var(--p-face);
+      transform: translateZ(16px);
+      text-shadow: 0 0 14px var(--p-glow);
+    }
+    .ibtn.poly-red     { --p-face: #ff475e; --p-edge: #c4001a; --p-deep: #3d0008; --p-glow: rgba(255, 30, 56, 0.88); }
+    .ibtn.poly-gold    { --p-face: #ffe066; --p-edge: #c98f0a; --p-deep: #422b00; --p-glow: rgba(245, 197, 66, 0.88); }
+    .ibtn.poly-crimson { --p-face: #ff6b7d; --p-edge: #d90b28; --p-deep: #45000b; --p-glow: rgba(255, 50, 75, 0.88); }
+    .ibtn.poly-ice     { --p-face: #ffffff; --p-edge: #8d95b0; --p-deep: #252838; --p-glow: rgba(220, 226, 245, 0.78); }
+    .ai-tag { pointer-events: auto; font-size: 12px !important; }
 
     .stamp {
       position: absolute; z-index: 14; transform: translate(-50%, 0) scale(0.94);
@@ -112,7 +162,7 @@
     [hidden] { display: none !important; }
 
     #tile-grid-lines {
-      pointer-events: none; position: absolute; inset: 48px 16px 52px 16px; z-index: 5;
+      pointer-events: none; position: absolute; inset: 195px 16px 48px 16px; z-index: 5;
       opacity: 0; transition: opacity 0.45s ease;
     }
     #stage.tiled #tile-grid-lines { opacity: 1; }
@@ -248,12 +298,19 @@
       display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
       transform: translate(-50%, -50%);
     }
+    @media (max-width: 1080px) {
+      #top-bar { gap: 12px; padding: 10px 10px 4px; }
+      #ratgames-logo { font-size: clamp(5.2px, 1.08vw, 12px); gap: 10px; line-height: 1.22; }
+      .top-right { gap: 20px; }
+      .ibtn.poly3d { font-size: clamp(18px, 2.6vw, 28px); padding: 6px 8px; }
+    }
     @media (max-width: 768px) {
       #stage { height: 100dvh; }
-      #top-bar { padding: 8px 8px; }
-      #ratgames-logo { font-size: 4.2px; padding: 0; }
-      .top-right { gap: 4px; }
-      .ibtn { padding: 4px 5px; font-size: 10px; letter-spacing: 0.03em; }
+      #tile-grid-lines { inset: 170px 10px 44px 10px; }
+      #top-bar { gap: 10px; padding: 8px 6px 4px; }
+      #ratgames-logo { font-size: clamp(2.9px, 1.07vw, 8.2px); gap: 8px; line-height: 1.2; }
+      .top-right { gap: 16px; }
+      .ibtn.poly3d { font-size: 18px; padding: 5px 6px; }
       #app-bezel-bar { height: 36px; padding: 0 6px; gap: 6px; }
       #app-exit-btn { padding: 4px 8px; font-size: 9px; letter-spacing: 0.06em; }
       #app-bezel-title { display: none; }
@@ -266,6 +323,41 @@
         border-radius: 0 !important; border: none !important;
         box-shadow: none !important;
       }
+    }
+    @media (max-width: 480px) {
+      #tile-grid-lines { inset: 150px 8px 40px 8px; }
+      #top-bar { gap: 8px; padding: 6px 4px 2px; }
+      #ratgames-logo { font-size: clamp(2.48px, 1.06vw, 5.1px); gap: 6px; line-height: 1.18; }
+      .top-right { gap: 14px; }
+      .ibtn.poly3d { font-size: 15px; padding: 4px 5px; }
+    }
+      #top-bar { gap: 12px; padding: 6px 4px 2px; }
+      #ratgames-logo { font-size: clamp(2.48px, 1.06vw, 5.1px); gap: 6px; transform: scaleY(1.28); }
+      .top-right { gap: 12px; }
+      .ibtn.poly3d { font-size: 14px; padding: 3px 4px; }
+    }
+      #top-bar { gap: 10px; padding: 6px 4px 2px; }
+      #ratgames-logo { font-size: clamp(2.4px, 1.04vw, 4.8px); gap: 6px; transform: scaleY(1.24); }
+      .top-right { gap: 9px; }
+      .ibtn.b3d { min-width: 36px; height: 32px; padding: 0 9px; font-size: 10px; --b3d-d: 8px; }
+      .ibtn.b3d .b3d-front { padding: 0 8px; margin: 0 -9px; }
+    }
+      #ratgames-logo { font-size: clamp(2.35px, 1.02vw, 3.8px); gap: 6px; }
+      .top-right { gap: 10px; }
+      .ibtn { padding: 3px 5px; font-size: 11px; letter-spacing: 0.04em; }
+    }
+      #ratgames-logo { font-size: clamp(1.85px, 0.84vw, 3.0px); gap: 6px; }
+      .top-right { gap: 5px; }
+      .ibtn { padding: 2px 4px; font-size: 8px; letter-spacing: 0.03em; }
+    }
+      #ratgames-logo { font-size: clamp(1.8px, 0.82vw, 2.9px); gap: 6px; }
+      .top-right { gap: 5px; }
+      .ibtn { padding: 2px 4px; font-size: 8px; letter-spacing: 0.03em; }
+    }
+      #ratgames-logo { font-size: clamp(2px, min(0.68vw, 0.44dvh), 2.8px); gap: 4px; line-height: 1.08; }
+      #ratgames-logo .sa-col { gap: 2px; }
+      .top-right { gap: 3px; }
+      .ibtn { padding: 3px 5px; font-size: 9px; letter-spacing: 0.02em; }
     }
     .etched-link {
       pointer-events: auto; padding: 3px 7px; font-family: var(--font); font-size: 10px;
@@ -337,7 +429,7 @@
 
     <header id="top-bar">
       <div class="top-left">
-        <div id="ratgames-logo" role="button" tabindex="0" aria-label="STAY AWAKE — Reset view" title="STAY AWAKE — Reset"><span class="sa-letter" data-letter="S">     <span style="color:#8b0010">▄</span><span style="color:#ff1e38">▄▄▄</span><span style="color:#8b0010">▄</span>   
+        <div id="ratgames-logo" role="button" tabindex="0" aria-label="STAY AWAKE — Reset view" title="STAY AWAKE — Reset"><div class="sa-col sa-col-stay"><span class="sa-letter" data-letter="S">     <span style="color:#8b0010">▄</span><span style="color:#ff1e38">▄▄▄</span><span style="color:#8b0010">▄</span>   
   <span style="color:#8b0010">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄</span><span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#8c8c8c">▀</span><span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#8c8c8c">▓▀</span><span style="color:#ff1e38">██</span><span style="color:#ff1e38;background-color:#8b0010">▄</span><span style="color:#8b0010">▄</span>
  <span style="color:#8b0010">█</span><span style="color:#ff1e38">████</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ff1e38">▀▀█</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ff1e38">█▀</span>
  <span style="color:#ff1e38">█</span><span style="color:#ffffff;background-color:#8b0010">▓</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ff1e38">█▄</span>    <span style="color:#ff1e38">▀</span> 
@@ -373,16 +465,7 @@
  <span style="color:#8c8c8c">▀</span><span style="color:#ffffff">▀▀▀▀▀</span><span style="color:#ffffff;background-color:#8c8c8c">▀▀▀▀</span><span style="color:#ffffff">████</span><span style="color:#ff1e38;background-color:#8c8c8c">░</span>
 <span style="color:#ff1e38">▐█</span><span style="color:#ffffff">███</span><span style="color:#8c8c8c">▌</span>    <span style="color:#8c8c8c">▐</span><span style="color:#ffffff">▓██</span><span style="color:#ff1e38">██</span>
 <span style="color:#7a000d">▐</span><span style="color:#ff1e38">███▓██▄▄▄████</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#990012">▀</span>
- <span style="color:#990012">▀</span><span style="color:#8c8c8c">▀▀▀</span><span style="color:#ffffff">▀</span><span style="color:#ff1e38">▀▀▀▀</span><span style="color:#ffffff">▀</span><span style="color:#8c8c8c">▀▀</span><span style="color:#990012">▀</span>  </span><span class="sa-space" aria-hidden="true">    
-    
-    
-    
-    
-    
-    
-    
-    
-    </span><span class="sa-letter" data-letter="A">     <span style="color:#8b0010">▄</span><span style="color:#ff1e38">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄</span>      
+ <span style="color:#990012">▀</span><span style="color:#8c8c8c">▀▀▀</span><span style="color:#ffffff">▀</span><span style="color:#ff1e38">▀▀▀▀</span><span style="color:#ffffff">▀</span><span style="color:#8c8c8c">▀▀</span><span style="color:#990012">▀</span>  </span></div><div class="sa-col sa-col-awake"><span class="sa-letter" data-letter="A">     <span style="color:#8b0010">▄</span><span style="color:#ff1e38">▄</span><span style="color:#ff1e38;background-color:#8b0010">▄</span>      
    <span style="color:#ff1e38;background-color:#8b0010">░</span><span style="color:#ff1e38">████▌</span>     
    <span style="color:#ff1e38">█</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ffffff;background-color:#8b0010">▄</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#8b0010">▓</span><span style="color:#ff1e38">█▌</span>    
   <span style="color:#ff1e38">▐█</span><span style="color:#ffffff">█████</span><span style="color:#ff1e38;background-color:#8b0010">▓</span><span style="color:#ff1e38">▌</span>   
@@ -427,16 +510,15 @@
  <span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ffffff">█</span><span style="color:#ffffff;background-color:#b3b3b3">▄▄</span><span style="color:#ffffff">██</span><span style="color:#ffffff;background-color:#8c8c8c">▄</span><span style="color:#8c8c8c">▄</span>        
   <span style="color:#8c8c8c">▀</span><span style="color:#ffffff;background-color:#8c8c8c">▐</span><span style="color:#ff1e38">██</span><span style="color:#ffffff">███</span><span style="color:#ffffff;background-color:#8c8c8c">▓</span><span style="color:#ffffff">████</span><span style="color:#ffffff;background-color:#7a000d">▓░</span><span style="color:#7a000d">█</span>
      <span style="color:#ff1e38">▀▀▀</span><span style="color:#ff1e38;background-color:#7a000d">▀</span><span style="color:#ff1e38">██████</span><span style="color:#ff1e38;background-color:#7a000d">▓</span> 
-                 </span></div>
+                 </span></div></div>
         <span id="pulse-dot"></span>
       </div>
       <div class="top-right-col">
         <div class="top-right">
-          <button id="btn-tile" class="ibtn on" type="button" title="Tiled / Stage">[⊞]</button>
-          <button id="btn-budget" class="ibtn gold" type="button" title="Budget">[$]</button>
-          <a id="btn-apk" class="ibtn" href="./downloads/ratrng.apk" download="ratrng.apk" title="Download RATRNG Android APK" style="text-decoration:none;display:inline-flex;align-items:center;border-color:rgba(255,30,56,0.55);color:#ff4d63;">[APK ↓]</a>
-          <a id="btn-play" class="ibtn" href="https://play.google.com/apps/internaltest/4699103975528557393" target="_blank" rel="noopener noreferrer" title="RATRNG Google Play Testing" style="text-decoration:none;display:inline-flex;align-items:center;border-color:rgba(77,255,158,0.55);color:#4dff9e;">[PLAY ↗]</a>
-          <button id="btn-sfx" class="ibtn" type="button" title="Audio">[♪]</button>
+          <button id="btn-tile" class="ibtn poly3d poly-red on" type="button" title="Tiled / Stage" data-glyph="⊞">⊞</button>
+          <button id="btn-budget" class="ibtn poly3d poly-gold gold" type="button" title="Budget" data-glyph="$">$</button>
+          <a id="btn-apk" class="ibtn poly3d poly-crimson" href="./downloads/ratrng.apk" download="ratrng.apk" title="Download RATRNG Android APK" data-glyph="APK ↓">APK ↓</a>
+          <button id="btn-sfx" class="ibtn poly3d poly-ice" type="button" title="Audio" data-glyph="♪">♪</button>
         </div>
         <button id="btn-ai" class="ai-tag" type="button" title="my stance on ai">ai</button>
       </div>
@@ -1105,7 +1187,7 @@
       const w = window.innerWidth, narrow = w < 820;
       if (tiledMode) {
         // Balanced 5-vertex Regular Pentagon with br3w at the top apex and 3D contact mail centered
-        const rx = narrow ? 2.02 : 2.68, ry = narrow ? 2.15 : 1.72, cy = narrow ? 0.16 : 0.08;
+        const rx = narrow ? 2.15 : 2.95, ry = narrow ? 2.15 : 2.02, cy = narrow ? -0.36 : -0.34;
         const pVert = (k) => {
           const a = Math.PI / 2 - (k * Math.PI * 2) / 5;
           return [Math.cos(a) * rx, cy + Math.sin(a) * ry, k === 0 ? 0.45 : 0.32];
@@ -1116,8 +1198,8 @@
         const [cx3, cy3, cz3] = pVert(3); targetSlots.liberos.set(cx3, cy3, cz3);
         const [cx4, cy4, cz4] = pVert(4); targetSlots.b3ll.set(cx4, cy4, cz4);
         if (ENABLE_CIRCE_STREAM) targetSlots.circe.set(0, cy + 0.06, 0.55);
-        targetSlots.mail.set(0, cy - 0.18, 0.55);
-        wideCamPos.set(0, 0.06, narrow ? 14.6 : 10.4); wideCamLook.set(0, 0.02, 0);
+        targetSlots.mail.set(0, cy - 0.16, 0.55);
+        wideCamPos.set(0, 0.08, narrow ? 16.0 : 11.8); wideCamLook.set(0, 0.0, 0);
       } else {
         const step = narrow ? 1.42 : 1.98;
         targetSlots.b3ll.set(-step * 2, -0.52, 0.45);
@@ -1126,15 +1208,15 @@
         targetSlots.liberos.set(step, -0.56, 0.05);
         targetSlots.mystic.set(step * 2, -0.52, 0.45);
         if (ENABLE_CIRCE_STREAM) targetSlots.circe.set(0, 0.92, 0.45);
-        targetSlots.mail.set(0, narrow ? 1.95 : 1.78, 0.45);
-        wideCamPos.set(0, 0.52, narrow ? 14.8 : 11.2); wideCamLook.set(0, -0.18, 0);
+        targetSlots.mail.set(0, narrow ? 1.42 : 1.28, 0.45);
+        wideCamPos.set(0, 0.72, narrow ? 15.2 : 11.4); wideCamLook.set(0, -0.02, 0);
       }
     }
 
     function positionMailInCorner() {
       const narrow = window.innerWidth < 820;
-      if (tiledMode) targetSlots.mail.set(0, (narrow ? 0.16 : 0.08) - 0.18, 0.55);
-      else targetSlots.mail.set(0, narrow ? 1.95 : 1.78, 0.45);
+      if (tiledMode) targetSlots.mail.set(0, (narrow ? -0.36 : -0.34) - 0.16, 0.55);
+      else targetSlots.mail.set(0, narrow ? 1.42 : 1.28, 0.45);
     }
 
     function layoutViewport() {
@@ -1779,7 +1861,7 @@
       e.target.classList.toggle('on', tiledMode); e.target.textContent = tiledMode ? '[⊞]' : '[◇]';
       computeSlotTargets(); Synth.boop(tiledMode ? 520 : 380);
     });
-    document.getElementById('btn-sfx').addEventListener('click', (e) => { const on = Synth.toggle(); e.target.textContent = on ? '[♪]' : '[×]'; });
+    document.getElementById('btn-sfx').addEventListener('click', (e) => { const on = Synth.toggle(); if (window.setPoly3DGlyph) window.setPoly3DGlyph(e.currentTarget, on ? '♪' : '×'); });
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { if (portalOpen) closePortal(); budgetPop.classList.remove('open'); contactPop.classList.remove('open'); if (aiSafetyPop) aiSafetyPop.classList.remove('open'); aiPop.classList.remove('open'); }
@@ -2240,6 +2322,62 @@
       if (!timer) timer = setInterval(scramble, 55);
     });
     el.addEventListener('mouseleave', restore);
+    let touchTimeout = null;
+    el.addEventListener('touchstart', () => {
+      el.classList.add('sa-active');
+      scramble();
+      if (!timer) timer = setInterval(scramble, 55);
+      if (touchTimeout) clearTimeout(touchTimeout);
+      touchTimeout = setTimeout(() => {
+        el.classList.remove('sa-active');
+        restore();
+      }, 450);
+    }, { passive: true });
+  });
+})();
+</script>
+
+<script>
+(() => {
+  const LAYERS = 10;
+  function buildPoly3D(el, glyph) {
+    el.dataset.glyph = glyph;
+    const stack = document.createElement('span');
+    stack.className = 'poly3d-stack';
+    for (let i = 0; i < LAYERS; i++) {
+      const t = i / (LAYERS - 1);
+      const z = (i * 1.5).toFixed(1);
+      const layer = document.createElement('span');
+      layer.className = 'poly3d-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      layer.textContent = glyph;
+      layer.style.transform = `translateZ(${z}px)`;
+      layer.style.color = i < 4 ? 'var(--p-deep)' : 'var(--p-edge)';
+      layer.style.opacity = (0.55 + t * 0.45).toFixed(2);
+      stack.appendChild(layer);
+    }
+    const front = document.createElement('span');
+    front.className = 'poly3d-front';
+    front.textContent = glyph;
+    stack.appendChild(front);
+    el.innerHTML = '';
+    el.appendChild(stack);
+  }
+  window.setPoly3DGlyph = buildPoly3D;
+
+  document.querySelectorAll('.ibtn.poly3d').forEach((btn) => {
+    buildPoly3D(btn, btn.dataset.glyph || btn.textContent.trim());
+    btn.addEventListener('mousemove', (e) => {
+      const r = btn.getBoundingClientRect();
+      const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+      const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+      btn.style.setProperty('--rx', (-ny * 28).toFixed(1) + 'deg');
+      btn.style.setProperty('--ry', (nx * 32).toFixed(1) + 'deg');
+    });
+    btn.addEventListener('mouseleave', () => {
+      btn.style.removeProperty('--rx');
+      btn.style.removeProperty('--ry');
+    });
   });
 })();
 </script>
