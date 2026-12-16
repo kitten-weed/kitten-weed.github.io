@@ -702,9 +702,10 @@ button:disabled {
 }
 
 /* === RATRNG 2026 MINIMALIST ROOM & EMPTY-HACK OVERRIDES === */
-#overclock-wrap, #font-pill, #palette-pill, #pity-bar, #leg-bar, #v4-dur-strip, #v5-rng-strip {
+#overclock-wrap, #font-pill, #pity-bar, #leg-bar, #v5-rng-strip {
   display: none !important;
 }
+/* Palette pill stays hidden until a palette tier is unlocked (base #palette-pill.unlocked rule). */
 #hud-top {
   pointer-events: none;
 }

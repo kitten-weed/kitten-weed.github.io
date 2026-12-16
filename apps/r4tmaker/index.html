@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06070a">
+  <title>R4TMAKER // MAKE A RAT</title>
+  <link rel="preload" href="../shared/fonts/PixelifySans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../shared/fonts/VT323-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../shared/vendor/three-r180/three.module.js",
+      "three/addons/": "../shared/vendor/three-r180/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="boot" id="boot">
+    <div class="boot-inner">
+      <div class="boot-title">R4TMAKER</div>
+      <div class="boot-bar"><i></i></div>
+    </div>
+  </div>
+
+  <div id="app">
+    <section class="stage" id="stage" data-shader="clay" aria-label="3D character stage">
+      <canvas id="scene" aria-label="FPE paper doll preview"></canvas>
+      <div class="grade"></div>
+      <div class="scan"></div>
+      <div class="fx-vignette"></div>
+      <div class="fx-grain"></div>
+      <div class="fx-flash"></div>
+      <div class="stage-fade"></div>
+    </section>
+
+    <button id="btn-catalog" class="catalog-book" type="button" aria-label="Open Catalog" aria-haspopup="dialog" aria-expanded="false" aria-controls="catalog" title="CATALOG // unlocks + high scores">
+      <span class="book-3d" aria-hidden="true">
+        <span class="book-pages"></span>
+        <span class="book-cover">
+          <span class="book-spine"></span>
+          <span class="book-face">
+            <span class="book-star">✦</span>
+            <span class="book-glyph">R4T</span>
+            <span class="book-title">CATALOG</span>
+          </span>
+        </span>
+      </span>
+      <span class="book-plaque">CATALOG</span>
+      <span class="book-count" id="catalog-book-count">6/36</span>
+    </button>
+
+    <div class="catalog-scrim" id="catalog-scrim"></div>
+    <aside class="catalog-panel" id="catalog" role="dialog" aria-modal="true" aria-labelledby="catalog-title" aria-hidden="true" tabindex="-1" inert>
+      <div class="catalog-head">
+        <div>
+          <div class="catalog-kicker">R4TMAKER // UNLOCK ARCHIVE</div>
+          <h2 id="catalog-title">CATALOG <span id="catalog-count">6/36</span></h2>
+        </div>
+        <button class="drawer-close" id="catalog-close" type="button" aria-label="Close catalog">&times;</button>
+      </div>
+      <div class="catalog-scores" id="catalog-scores">HI // RATRNG —m · BR3W —cr · F4LL —</div>
+      <div class="catalog-body" id="catalog-body" tabindex="0"></div>
+      <div class="catalog-foot">PLAY BR3W, F4LL AND RATRNG TO UNLOCK COSTUMES, COLORS, SHADERS AND ACCESSORIES.<br>UNLOCKED COSTUMES ALSO UNLOCK THEIR MATCHING PALETTE, SHADER AND ACCESSORY.</div>
+    </aside>
+
+    <div class="drawer-scrim" id="drawer-scrim"></div>
+    <aside class="drawer" id="drawer" aria-hidden="true" aria-label="Curated Polyfork prop index">
+      <div class="drawer-head">
+        <div>
+          <h2>PROP INDEX <span id="drawer-count">199</span></h2>
+        </div>
+        <button class="drawer-close" id="drawer-close" type="button" aria-label="Close prop index">&times;</button>
+      </div>
+      <div class="drawer-search">
+        <span class="search-glyph">&gt;</span>
+        <input id="prop-search" type="search" placeholder="SEARCH 199 CURATED PROPS..." autocomplete="off" spellcheck="false" aria-label="Search props">
+        <button id="search-clear" type="button">CLR</button>
+      </div>
+      <div class="room-pills" id="room-pills" aria-label="Filter by room"></div>
+      <div class="prop-list" id="prop-list"></div>
+      <div class="drawer-foot">
+        <span id="drawer-foot-text">SHOWING 0 / 0</span>
+        <span>CURATED SET ONLY · POLYFORK CREDITS IN assets/polyfork/CREDITS.txt</span>
+      </div>
+    </aside>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="../shared/rat-character.js"></script>
+  <script src="../shared/rat-unlocks.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -136,420 +136,72 @@
   function initV3World(ctx) {
     const {
       THREE, scene, camera, stageRoot, chestRig, dollRig,
-      MAT, makeThickPart, makeAsciiBillboard, asciiChestMat, state, saveState, drawFace, getSweatSprite, faceMat, getBodyPivot,
+      MAT, makeThickPart, makeAsciiBillboard, asciiChestMat, state, saveState, drawFace, getBodyPivot,
       syncHUD, onHackClick, onOpenDaily
     } = ctx;
 
     ensurePetState(state);
 
+    // Shared R4TMAKER rat: the saved character drives the mascot colours, parts and proportions.
+    const RC = root.RatCharacter || (typeof window !== 'undefined' ? window.RatCharacter : null);
+    const RD = root.RatDoll || (typeof window !== 'undefined' ? window.RatDoll : null);
+    // One shared fallback look for every app.
+    const FALLBACK_LOOK = RC ? RC.FALLBACK_LOOK : null;
+    let ratLook = RC ? RC.resolve(RC.load()) : FALLBACK_LOOK;
+
     // ---------------------------------------------------------
-    // 0. LIVE v5.3.0 HIERARCHICAL ARTICULATED RIG
-    //    Exact approved silhouette (solid white upper arms/thighs, wireframe skirt, buttonless V-neck,
-    //    floating mouthless 3D face, tall pierced ears, lush spiky mane, 3-stripe leg-warmers)
-    //    nested under pelvis -> skirt / hips->knees / spine -> shoulders->elbows->wrists / neck -> ears & mane
+    // 0. R4TMAKER FPEDoll (direct port, shared/rat-doll.js)
+    //    Same model, materials, face and update() wiring as r4tmaker.
+    //    Saved RAT1 data drives parts, colours, FX, palette, pattern, pose and proportions.
     // ---------------------------------------------------------
-    function buildV5Mascot() {
+    let fpeDoll = null;
+    let v5Mascot = null;
+    let currentFaceExpr = 'CALM';
+    let currentOverlay = null;
+    function buildFpeDoll(look) {
       const piv = getBodyPivot ? getBodyPivot() : null;
-      if (!piv) return null;
-      piv.children.forEach((ch) => { ch.visible = false; });
+      if (!piv || !RD || !RC) return null;
+      const L = look || ratLook || FALLBACK_LOOK;
+      const data = (L && L.data) || RC.defaultData();
+      if (!data) return null;
+      if (!fpeDoll) fpeDoll = new RD.FPEDoll();
+      const doll = fpeDoll;
+
+      // Mirror r4tmaker applyCharacter(): shared tables + shared codec data.
+      doll.config = { ...RC.DEFAULT_CONFIG, ...(data.cfg || {}) };
+      doll.tone = RC.BODY_TONES.find((t) => t.id === doll.config.body) || RC.BODY_TONES[0];
+      const styleIndex = Math.max(0, RC.SHADER_IDS.indexOf(data.fx));
+      const paletteIndex = Math.max(0, RC.PALETTES.findIndex((p) => p.id === data.pal));
+      doll.colors = JSON.parse(JSON.stringify(data.colors || {}));
+      doll.proportions = { ...RD.DEFAULT_PROPORTIONS, ...(data.props || {}) };
+      doll.setPose(data.pose || 'stand');
+      doll.applyLook(styleIndex, paletteIndex);
+      doll.setPattern(Math.max(0, RC.PATTERN_IDS.indexOf(data.pat)));
+      doll.rebuild();
+      doll.refreshFace(true);
+      doll.setRigVisible(false);
 
       const v5Root = new THREE.Group();
+      v5Root.name = 'ratrngFpeDoll';
+      // Match the old ratrng hero root scale so the ported doll keeps the same framing.
       v5Root.scale.setScalar(1.06);
-      v5Root.position.set(0, -0.04, 0);
+      v5Root.add(doll.root);
+      const baseY = -0.04;
+      v5Root.position.set(0, baseY, 0);
       piv.add(v5Root);
 
-      const BONE_NAMES = [
-        'root', 'hips', 'spine', 'chest', 'neck', 'head',
-        'shoulderL', 'upperArmL', 'lowerArmL', 'handL',
-        'shoulderR', 'upperArmR', 'lowerArmR', 'handR',
-        'upperLegL', 'lowerLegL', 'footL',
-        'upperLegR', 'lowerLegR', 'footR',
-        'earL', 'earR', 'hairL', 'hairR', 'hairBack', 'headAcc',
-        'tail1', 'tail2', 'tail3', 'tail4',
-      ];
-      const HB = {};
-      BONE_NAMES.forEach((n, i) => (HB[n] = i));
-      const HEAD_CY = 1.76, HEAD_RX = 0.48, HEAD_RY = 0.44, HEAD_RZ = 0.43;
-
-      const bones = BONE_NAMES.map((name) => { const bn = new THREE.Bone(); bn.name = name; return bn; });
-      function link(p, c, x, y, z) { bones[p].add(bones[c]); bones[c].position.set(x, y, z); }
-      link(HB.root, HB.hips, 0, 0.82, 0);
-      link(HB.hips, HB.spine, 0, 0.16, 0);
-      link(HB.spine, HB.chest, 0, 0.16, 0);
-      link(HB.chest, HB.neck, 0, 0.12, 0);
-      link(HB.neck, HB.head, 0, 0.08, 0);
-      link(HB.chest, HB.shoulderL, 0.16, 0.08, 0);
-      link(HB.shoulderL, HB.upperArmL, 0.10, -0.02, 0);
-      link(HB.upperArmL, HB.lowerArmL, 0.23, -0.17, 0.01);
-      link(HB.lowerArmL, HB.handL, 0.22, -0.17, 0.02);
-      link(HB.chest, HB.shoulderR, -0.16, 0.08, 0);
-      link(HB.shoulderR, HB.upperArmR, -0.10, -0.02, 0);
-      link(HB.upperArmR, HB.lowerArmR, -0.23, -0.17, 0.01);
-      link(HB.lowerArmR, HB.handR, -0.22, -0.17, 0.02);
-      link(HB.hips, HB.upperLegL, 0.135, -0.03, 0);
-      link(HB.upperLegL, HB.lowerLegL, 0.040, -0.31, 0.01);
-      link(HB.lowerLegL, HB.footL, 0.045, -0.36, 0.01);
-      link(HB.hips, HB.upperLegR, -0.135, -0.03, 0);
-      link(HB.upperLegR, HB.lowerLegR, -0.040, -0.31, 0.01);
-      link(HB.lowerLegR, HB.footR, -0.045, -0.36, 0.01);
-      link(HB.head, HB.earL, 0.30, 0.82, 0.02);
-      link(HB.head, HB.earR, -0.30, 0.82, 0.02);
-      link(HB.head, HB.hairL, 0.46, 0.34, 0.0);
-      link(HB.head, HB.hairR, -0.46, 0.34, 0.0);
-      link(HB.head, HB.hairBack, 0.0, 0.30, -0.44);
-      link(HB.head, HB.headAcc, 0.02, 0.90, 0.03);
-      link(HB.hips, HB.tail1, 0, -0.02, -0.20);
-      link(HB.tail1, HB.tail2, 0, -0.06, -0.26);
-      link(HB.tail2, HB.tail3, 0, 0.10, -0.24);
-      link(HB.tail3, HB.tail4, 0, 0.20, -0.15);
-      bones.forEach((bn) => { bn.userData.restPos = bn.position.clone(); bn.userData.restRot = bn.rotation.clone(); });
-      const skeleton = new THREE.Skeleton(bones);
-
-      class HackerSkinnedBuilder {
-        constructor() {
-          this.positions = []; this.colors = []; this.uvZones = [];
-          this.skinIndices = []; this.skinWeights = []; this.indices = [];
-          this.currentZone = 'cloth';
-        }
-        setZone(z) { this.currentZone = z; }
-        addVertex(x, y, z, hexColor, weights) {
-          const idx = this.positions.length / 3;
-          this.positions.push(x, y, z);
-          this.uvZones.push(this.currentZone);
-          const c = new THREE.Color(hexColor);
-          this.colors.push(c.r, c.g, c.b);
-          const sorted = weights.filter((w) => w[1] > 0.0001).sort((a, b) => b[1] - a[1]).slice(0, 4);
-          let sum = 0; for (let i = 0; i < sorted.length; i++) sum += sorted[i][1];
-          if (sum <= 0) { sorted.push([0, 1]); sum = 1; }
-          for (let i = 0; i < 4; i++) {
-            this.skinIndices.push(i < sorted.length ? sorted[i][0] : 0);
-            this.skinWeights.push(i < sorted.length ? sorted[i][1] / sum : 0);
-          }
-          return idx;
-        }
-        addTri(a, b, c) { this.indices.push(a, b, c); }
-        addQuad(a, b, c, d) { this.indices.push(a, b, c, a, c, d); }
-        addLoftRings(rings, hexOrFn, weightFn, capStart = true, capEnd = true) {
-          const numRings = rings.length, N = rings[0].length, ringIndices = [];
-          for (let r = 0; r < numRings; r++) {
-            const t = numRings > 1 ? r / (numRings - 1) : 0, row = [];
-            for (let i = 0; i < N; i++) {
-              const p = rings[r][i];
-              const col = typeof hexOrFn === 'function' ? hexOrFn(r, i, p, t) : hexOrFn;
-              row.push(this.addVertex(p[0], p[1], p[2], col, weightFn(r, i, p, t)));
-            }
-            ringIndices.push(row);
-          }
-          for (let r = 0; r < numRings - 1; r++) {
-            for (let i = 0; i < N; i++) {
-              const next = (i + 1) % N;
-              this.addQuad(ringIndices[r][i], ringIndices[r][next], ringIndices[r + 1][next], ringIndices[r + 1][i]);
-            }
-          }
-          if (capStart && N >= 3) {
-            const c = [0, 0, 0];
-            for (let i = 0; i < N; i++) { c[0] += rings[0][i][0] / N; c[1] += rings[0][i][1] / N; c[2] += rings[0][i][2] / N; }
-            const ci = this.addVertex(c[0], c[1], c[2], typeof hexOrFn === 'function' ? hexOrFn(0, 0, c, 0) : hexOrFn, weightFn(0, 0, c, 0));
-            for (let i = 0; i < N; i++) this.addTri(ci, ringIndices[0][(i + 1) % N], ringIndices[0][i]);
-          }
-          if (capEnd && N >= 3) {
-            const l = numRings - 1, c = [0, 0, 0];
-            for (let i = 0; i < N; i++) { c[0] += rings[l][i][0] / N; c[1] += rings[l][i][1] / N; c[2] += rings[l][i][2] / N; }
-            const ci = this.addVertex(c[0], c[1], c[2], typeof hexOrFn === 'function' ? hexOrFn(l, 0, c, 1) : hexOrFn, weightFn(l, 0, c, 1));
-            for (let i = 0; i < N; i++) this.addTri(ci, ringIndices[l][i], ringIndices[l][(i + 1) % N]);
-          }
-        }
-        static makeRing(cx, cy, cz, rx, rz, sides, angleOffset = 0, flattenFront = 0) {
-          const pts = [];
-          for (let i = 0; i < sides; i++) {
-            const a = angleOffset + (i / sides) * Math.PI * 2;
-            let z = cz + Math.sin(a) * rz;
-            if (flattenFront > 0 && Math.sin(a) > 0) z -= Math.sin(a) * rz * flattenFront;
-            pts.push([cx + Math.cos(a) * rx, cy, z]);
-          }
-          return pts;
-        }
-        addSpike(basePts, apex, hexColor, baseW, apexW) {
-          const bi = basePts.map((p) => this.addVertex(p[0], p[1], p[2], hexColor, baseW));
-          const ai = this.addVertex(apex[0], apex[1], apex[2], hexColor, apexW || baseW);
-          for (let i = 0; i < basePts.length; i++) this.addTri(bi[i], bi[(i + 1) % basePts.length], ai);
-          for (let i = 1; i < basePts.length - 1; i++) this.addTri(bi[0], bi[i + 1], bi[i]);
-        }
-        addPolyChunk(cx, cy, cz, rx, ry, rz, detail, hexColor, weights, rotY = 0) {
-          const geo = new THREE.IcosahedronGeometry(1, detail);
-          const pos = geo.attributes.position, cos = Math.cos(rotY), sin = Math.sin(rotY), m = [];
-          for (let i = 0; i < pos.count; i++) {
-            const x = pos.getX(i) * rx, y = pos.getY(i) * ry, z = pos.getZ(i) * rz;
-            m.push(this.addVertex(cx + x * cos - z * sin, cy + y, cz + x * sin + z * cos, hexColor, weights));
-          }
-          if (geo.index) for (let i = 0; i < geo.index.count; i += 3) this.addTri(m[geo.index.getX(i)], m[geo.index.getX(i + 1)], m[geo.index.getX(i + 2)]);
-          else for (let i = 0; i < pos.count; i += 3) this.addTri(m[i], m[i + 1], m[i + 2]);
-          geo.dispose();
-        }
-        build() {
-          const geo = new THREE.BufferGeometry();
-          geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3));
-          geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
-          const uvs = new Float32Array((this.positions.length / 3) * 2);
-          const pad = 0.02, span = 0.46;
-          for (let i = 0; i < this.positions.length / 3; i++) {
-            const px = this.positions[i * 3], py = this.positions[i * 3 + 1], pz = this.positions[i * 3 + 2];
-            const zone = this.uvZones[i] || 'cloth';
-            let lu = (Math.atan2(px, pz) / (Math.PI * 2) + 0.5) % 1.0; if (lu < 0) lu += 1.0;
-            let lv = zone === 'hair' ? Math.max(0, Math.min(1, (py - 0.65) / 1.65)) : ((py * 0.65) % 1.0 + 1.0) % 1.0;
-            if (zone === 'hair') lu = (lu * 2.0) % 1.0;
-            let ox = 0.5, oy = 0.5;
-            if (zone === 'hair') { ox = 0; oy = 0.5; }
-            else if (zone === 'skin') { ox = 0; oy = 0; }
-            else if (zone === 'metal') { ox = 0.5; oy = 0; }
-            uvs[i * 2] = ox + pad + lu * span;
-            uvs[i * 2 + 1] = oy + pad + lv * span;
-          }
-          geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-          geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.skinIndices, 4));
-          geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.skinWeights, 4));
-          geo.setIndex(this.indices);
-          geo.computeVertexNormals();
-          geo.computeBoundingSphere();
-          return geo;
+      // Orbiting ASCII Hearts (<3, ♥, :3) stay as ratrng stage dressing around the real doll.
+      const disposables = [];
+      const sweatSprite = typeof makeAsciiBillboard === 'function' ? makeAsciiBillboard('phew;;', 28, 180, 64, 0.56, 0.20) : null;
+      if (sweatSprite) {
+        sweatSprite.position.set(0.66, 2.12, 0.32);
+        sweatSprite.visible = false;
+        v5Root.add(sweatSprite);
+        if (sweatSprite.material) {
+          if (sweatSprite.material.map) disposables.push(sweatSprite.material.map);
+          disposables.push(sweatSprite.material);
         }
       }
-
-      // Upgraded crisp 128x128 pixel-art character atlas
-      const S = 128, Q = 64, cvs = document.createElement('canvas');
-      cvs.width = S; cvs.height = S;
-      const ctx = cvs.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-      ctx.fillStyle = '#d4d0e0'; ctx.fillRect(0, 0, Q, Q);
-      const locks = ['#c4bfd4', '#dedae8', '#b8b2c8', '#eae7f2', '#ccc7da'];
-      for (let x = 0; x < Q; x += 2) { ctx.fillStyle = locks[(x >> 1) % locks.length]; ctx.fillRect(x, 0, 2, Q); }
-      ctx.fillStyle = '#8b83a0';
-      for (let x = 3; x < Q; x += 6) ctx.fillRect(x, 0, 1, Q);
-      ctx.fillStyle = '#ffffff';
-      for (let x = 0; x < Q; x += 4) { const y = x % 8 === 0 ? 14 : 16; ctx.fillRect(x, y, 3, 5); ctx.fillRect(x + 1, y + 6, 2, 2); }
-      ctx.fillStyle = '#9f98b3'; ctx.fillRect(0, 0, Q, 6);
-      ctx.fillStyle = '#e6e4ec'; ctx.fillRect(Q, 0, Q, Q);
-      ctx.fillStyle = '#d5d2de';
-      for (let y = 0; y < Q; y += 4) ctx.fillRect(Q, y, Q, 1);
-      for (let x = Q; x < S; x += 6) ctx.fillRect(x, 0, 1, Q);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, Q, Q, Q);
-      ctx.fillStyle = '#d4d2dc'; ctx.fillRect(Q, Q, Q, Q);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(Q + 8, Q + 8, Q - 16, 8); ctx.fillRect(Q + 14, Q + 24, Q - 28, 4);
-      ctx.fillStyle = '#a8a4b6'; ctx.fillRect(Q, Q + 44, Q, 20);
-      const atlasTex = new THREE.CanvasTexture(cvs);
-      atlasTex.magFilter = THREE.NearestFilter; atlasTex.minFilter = THREE.NearestFilter; atlasTex.generateMipmaps = false;
-
-      const heroTimeUniform = { value: 0.0 };
-      const stepTimeUniform = { value: 0.0 };
-      const lightDirUniform = { value: new THREE.Vector3(0.45, 0.72, 0.55).normalize() };
-
-      const ditherMat = new THREE.ShaderMaterial({
-        uniforms: { uMap: { value: atlasTex }, uLightDir: lightDirUniform },
-        vertexShader: `
-          varying vec2 vUv; varying vec3 vColor; varying vec3 vWorldNormal;
-          #include <common>
-          #include <skinning_pars_vertex>
-          void main() {
-            vUv = uv; vColor = color;
-            #include <beginnormal_vertex>
-            #include <skinbase_vertex>
-            #include <skinnormal_vertex>
-            #include <begin_vertex>
-            #include <skinning_vertex>
-            vWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform sampler2D uMap;
-          uniform vec3 uLightDir;
-          varying vec2 vUv; varying vec3 vColor; varying vec3 vWorldNormal;
-          float bayer4(vec2 p) {
-            vec2 c = mod(floor(p), 4.0);
-            int idx = int(c.x) + int(c.y) * 4;
-            if (idx == 0) return 0.0/16.0; if (idx == 1) return 8.0/16.0; if (idx == 2) return 2.0/16.0; if (idx == 3) return 10.0/16.0;
-            if (idx == 4) return 12.0/16.0; if (idx == 5) return 4.0/16.0; if (idx == 6) return 14.0/16.0; if (idx == 7) return 6.0/16.0;
-            if (idx == 8) return 3.0/16.0; if (idx == 9) return 11.0/16.0; if (idx == 10) return 1.0/16.0; if (idx == 11) return 9.0/16.0;
-            if (idx == 12) return 15.0/16.0; if (idx == 13) return 7.0/16.0; if (idx == 14) return 13.0/16.0; return 5.0/16.0;
-          }
-          void main() {
-            vec3 texCol = texture2D(uMap, vUv).rgb * vColor;
-            float ndl = dot(normalize(vWorldNormal), normalize(uLightDir)) * 0.42 + 0.62;
-            float lum = dot(texCol, vec3(0.299, 0.587, 0.114)) * ndl;
-            float thresh = bayer4(gl_FragCoord.xy * 0.5);
-            vec3 ink = vec3(0.05, 0.055, 0.075);
-            vec3 paper = vec3(0.95, 0.96, 0.98);
-            float isGold = step(0.35, vColor.r - vColor.b);
-            vec3 litCol = mix(paper, vec3(1.0, 0.12, 0.22), isGold * 0.78);
-            gl_FragColor = vec4(lum > thresh ? litCol : ink, 1.0);
-          }
-        `,
-        skinning: true, vertexColors: true, side: THREE.DoubleSide,
-      });
-
-      const outlineMat = new THREE.ShaderMaterial({
-        uniforms: { uOutlineColor: { value: new THREE.Color(0x040508) }, uOutlineWidth: { value: 0.025 }, uStepTime: stepTimeUniform },
-        vertexShader: `
-          uniform float uOutlineWidth; uniform float uStepTime;
-          #include <common>
-          #include <skinning_pars_vertex>
-          float hash31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
-          void main() {
-            #include <beginnormal_vertex>
-            #include <skinbase_vertex>
-            #include <skinnormal_vertex>
-            #include <begin_vertex>
-            #include <skinning_vertex>
-            float n1 = hash31(floor(position * 14.0) + vec3(uStepTime * 1.7));
-            float n2 = hash31(floor(position * 14.0) + vec3(uStepTime * 2.9 + 17.3));
-            transformed += normalize(objectNormal) * (uOutlineWidth * (0.8 + n1 * 0.5)) + vec3(n1 - 0.5, n2 - 0.5, (n1 - n2) * 0.5) * 0.008;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0);
-          }
-        `,
-        fragmentShader: `uniform vec3 uOutlineColor; void main() { gl_FragColor = vec4(uOutlineColor, 1.0); }`,
-        skinning: true, side: THREE.BackSide,
-      });
-
-      const pal = { skin: 0xf4f4f8, hair: 0x262832, hairUnder: 0x161820, body: 0x2e313d, trim: 0xd8dce6, skirt: 0x1c1e26, belt: 0xe6e8f0, upperLeg: 0xf4f4f8, boot: 0x181a22, bootTrim: 0xd0d4e0, accent: 0xf4f6fa };
-      const b = new HackerSkinnedBuilder();
-
-      b.setZone('skin');
-      const latAngles = [-0.46, -0.32, -0.14, 0.04, 0.22, 0.37, 0.47];
-      const rings = latAngles.map((f) => {
-        const phi = f * Math.PI;
-        return HackerSkinnedBuilder.makeRing(0, HEAD_CY + Math.sin(phi) * HEAD_RY, 0, HEAD_RX * Math.cos(phi), HEAD_RZ * Math.cos(phi), 12, Math.PI / 12, 0.08);
-      });
-      b.addLoftRings(rings, pal.skin, (r) => (r === 0 ? [[HB.head, 0.85], [HB.neck, 0.15]] : [[HB.head, 1.0]]), true, true);
-      b.addLoftRings([
-        HackerSkinnedBuilder.makeRing(0, 1.22, 0, 0.115, 0.10, 6),
-        HackerSkinnedBuilder.makeRing(0, 1.29, 0, 0.088, 0.08, 6),
-        HackerSkinnedBuilder.makeRing(0, 1.36, 0, 0.100, 0.09, 6),
-      ], pal.skin, (r) => (r === 0 ? [[HB.chest, 0.7], [HB.neck, 0.3]] : r === 1 ? [[HB.neck, 0.75], [HB.head, 0.25]] : [[HB.head, 0.8], [HB.neck, 0.2]]), false, false);
-
-      b.setZone('hair');
-      const N = 16, capRX = HEAD_RX + 0.058, capRZ = HEAD_RZ + 0.058;
-      const getRimY = (i) => {
-        const dF = Math.min(i, N - i);
-        return i === 0 ? HEAD_CY + 0.06 : i === 1 ? HEAD_CY + 0.17 : i === 15 ? HEAD_CY + 0.10 : dF === 2 ? HEAD_CY - 0.06 : HEAD_CY - 0.12;
-      };
-      const dome = [[], [], [], []], crownY = HEAD_CY + HEAD_RY + 0.05;
-      for (let i = 0; i < N; i++) {
-        const th = (i / N) * Math.PI * 2, sx = Math.sin(th), cz = Math.cos(th), dF = Math.min(i, N - i);
-        const dip = dF === 0 ? -0.055 : dF === 1 ? 0.025 : 0;
-        dome[0].push([sx * capRX * 0.32, crownY + dip * 0.85, cz * capRZ * 0.32]);
-        dome[1].push([sx * capRX * 0.84, HEAD_CY + HEAD_RY * 0.88 + dip * 0.4, cz * capRZ * 0.84]);
-        dome[2].push([sx * capRX * 1.03, HEAD_CY + 0.24, cz * capRZ * 1.01]);
-        const fl = dF <= 1 ? 1.01 : dF === 2 ? 1.04 : 1.06;
-        dome[3].push([sx * capRX * fl, getRimY(i), cz * capRZ * fl]);
-      }
-      const cv = dome.map((ring) => ring.map((p) => b.addVertex(p[0], p[1], p[2], pal.hair, [[HB.head, 1.0]])));
-      const apex = b.addVertex(0, crownY - 0.045, 0, pal.hair, [[HB.head, 1.0]]);
-      for (let i = 0; i < N; i++) b.addTri(apex, cv[0][(i + 1) % N], cv[0][i]);
-      for (let r = 0; r < 3; r++) for (let i = 0; i < N; i++) b.addQuad(cv[r][i], cv[r][(i + 1) % N], cv[r + 1][(i + 1) % N], cv[r + 1][i]);
-
-      const extCols = []; for (let ci = 2; ci <= 14; ci++) extCols.push(ci);
-      const extO = [extCols.map((ci) => cv[3][ci])], extI = [];
-      for (let tier = 1; tier <= 3; tier++) {
-        const t = tier / 3, oR = [], iR = [];
-        extCols.forEach((ci, idx) => {
-          const bp = dome[3][ci], isSF = ci <= 4 || ci >= 12;
-          const drop = isSF ? 0.62 : 0.48;
-          const zig = tier === 3 ? (idx % 2 === 0 ? -0.10 : 0.06) : 0;
-          const fl = 1.0 + t * 0.42;
-          const ox = bp[0] * fl, oz = bp[2] * (1 + t * 0.24) - (isSF ? 0 : t * 0.08), oy = bp[1] - drop * t + zig;
-          const wH = tier === 1 ? 0.35 : tier === 2 ? 0.72 : 1.0, wHd = 1 - wH;
-          const w = ci <= 4 ? [[HB.head, wHd], [HB.hairL, wH]] : ci >= 12 ? [[HB.head, wHd], [HB.hairR, wH]] : [[HB.head, wHd], [HB.hairBack, wH]];
-          oR.push(b.addVertex(ox, oy, oz, pal.hair, w));
-          iR.push(b.addVertex(ox * 0.86, oy + 0.015, oz * 0.86, pal.hairUnder, w));
-        });
-        extO.push(oR); extI.push(iR);
-      }
-      for (let t = 0; t < 3; t++) for (let k = 0; k < extCols.length - 1; k++) b.addQuad(extO[t][k], extO[t][k + 1], extO[t + 1][k + 1], extO[t + 1][k]);
-      for (let t = 0; t < 2; t++) for (let k = 0; k < extCols.length - 1; k++) b.addQuad(extI[t][k + 1], extI[t][k], extI[t + 1][k], extI[t + 1][k + 1]);
-      for (let k = 0; k < extCols.length - 1; k++) b.addQuad(extO[3][k], extO[3][k + 1], extI[2][k + 1], extI[2][k]);
-
-      [-1, 1].forEach((side) => {
-        const bone = side > 0 ? HB.earL : HB.earR, bx = side * 0.30, by = HEAD_CY + HEAD_RY + 0.01;
-        b.addSpike([[bx - side * 0.12, by - 0.03, 0.09], [bx + side * 0.14, by - 0.10, 0.07], [bx + side * 0.07, by - 0.09, -0.12], [bx - side * 0.09, by - 0.02, -0.09]], [bx + side * 0.16, by + 0.36, 0.01], pal.hair, [[HB.head, 0.35], [bone, 0.65]], [[bone, 1.0]]);
-      });
-
-      b.setZone('cloth');
-      b.addLoftRings([
-        HackerSkinnedBuilder.makeRing(0, 0.80, 0, 0.23, 0.18, 8, Math.PI / 8),
-        HackerSkinnedBuilder.makeRing(0, 0.94, 0, 0.175, 0.145, 8, Math.PI / 8),
-        HackerSkinnedBuilder.makeRing(0, 1.06, 0.02, 0.21, 0.175, 8, Math.PI / 8),
-        HackerSkinnedBuilder.makeRing(0, 1.16, 0.02, 0.23, 0.185, 8, Math.PI / 8),
-        HackerSkinnedBuilder.makeRing(0, 1.25, 0, 0.185, 0.14, 8, Math.PI / 8),
-      ], (r) => (r === 4 ? pal.trim : pal.body), (r) => (r === 0 ? [[HB.hips, 0.9], [HB.spine, 0.1]] : r === 1 ? [[HB.hips, 0.35], [HB.spine, 0.65]] : r === 2 ? [[HB.spine, 0.55], [HB.chest, 0.45]] : r === 3 ? [[HB.chest, 0.9], [HB.spine, 0.1]] : [[HB.chest, 0.8], [HB.neck, 0.2]]), true, true);
-
-      b.addLoftRings([
-        HackerSkinnedBuilder.makeRing(0, 0.94, 0, 0.195, 0.16, 10),
-        HackerSkinnedBuilder.makeRing(0, 0.84, 0, 0.30, 0.25, 10),
-        HackerSkinnedBuilder.makeRing(0, 0.68, 0, 0.43, 0.35, 10),
-      ], (r) => (r === 0 ? pal.belt : pal.skirt), (r, i, p) => (r === 0 ? [[HB.hips, 0.72], [HB.spine, 0.28]] : r === 1 ? [[HB.hips, 0.85], [HB.spine, 0.15]] : [[HB.hips, 0.68], [p[0] >= 0 ? HB.upperLegL : HB.upperLegR, 0.32]]), false, false);
-
-      [-1, 1].forEach((side) => {
-        b.setZone('cloth');
-        const sh = side > 0 ? HB.shoulderL : HB.shoulderR, ua = side > 0 ? HB.upperArmL : HB.upperArmR, la = side > 0 ? HB.lowerArmL : HB.lowerArmR, ha = side > 0 ? HB.handL : HB.handR;
-        b.addLoftRings([
-          HackerSkinnedBuilder.makeRing(side * 0.21, 1.21, 0, 0.088, 0.085, 6),
-          HackerSkinnedBuilder.makeRing(side * 0.35, 1.12, 0.005, 0.082, 0.080, 6),
-          HackerSkinnedBuilder.makeRing(side * 0.49, 1.03, 0.01, 0.105, 0.100, 6),
-          HackerSkinnedBuilder.makeRing(side * 0.60, 0.94, 0.015, 0.165, 0.150, 6),
-          HackerSkinnedBuilder.makeRing(side * 0.70, 0.86, 0.02, 0.215, 0.185, 6),
-        ], (r) => (r === 4 ? pal.trim : pal.body), (r) => (r === 0 ? [[HB.chest, 0.4], [sh, 0.35], [ua, 0.25]] : r === 1 ? [[ua, 0.9], [la, 0.1]] : r === 2 ? [[ua, 0.5], [la, 0.5]] : r === 3 ? [[la, 0.85], [ua, 0.15]] : [[la, 0.8], [ha, 0.2]]), true, true);
-        b.setZone('skin');
-        const wx = side * 0.70, wy = 0.85, wz = 0.02;
-        b.addSpike([[wx - side * 0.035, wy + 0.02, wz + 0.055], [wx + side * 0.06, wy - 0.01, wz + 0.048], [wx + side * 0.05, wy - 0.02, wz - 0.055], [wx - side * 0.045, wy + 0.01, wz - 0.048]], [wx + side * 0.11, wy - 0.11, wz + 0.018], pal.skin, [[la, 0.35], [ha, 0.65]], [[ha, 1.0]]);
-      });
-
-      b.setZone('metal');
-      [-1, 1].forEach((side) => {
-        const ul = side > 0 ? HB.upperLegL : HB.upperLegR, ll = side > 0 ? HB.lowerLegL : HB.lowerLegR, ft = side > 0 ? HB.footL : HB.footR;
-        b.addLoftRings([
-          HackerSkinnedBuilder.makeRing(side * 0.135, 0.79, 0, 0.135, 0.132, 6, Math.PI / 6),
-          HackerSkinnedBuilder.makeRing(side * 0.150, 0.62, 0.005, 0.145, 0.140, 6, Math.PI / 6),
-          HackerSkinnedBuilder.makeRing(side * 0.175, 0.48, 0.01, 0.135, 0.132, 6, Math.PI / 6),
-          HackerSkinnedBuilder.makeRing(side * 0.195, 0.30, 0.015, 0.175, 0.175, 6, Math.PI / 6),
-          HackerSkinnedBuilder.makeRing(side * 0.215, 0.12, 0.025, 0.215, 0.240, 6, Math.PI / 6),
-          HackerSkinnedBuilder.makeRing(side * 0.225, 0.00, 0.04, 0.235, 0.285, 6, Math.PI / 6),
-        ], (r) => (r <= 2 ? pal.upperLeg : r === 4 ? pal.bootTrim : pal.boot), (r) => (r === 0 ? [[HB.hips, 0.45], [ul, 0.55]] : r === 1 ? [[ul, 0.9], [ll, 0.1]] : r === 2 ? [[ul, 0.45], [ll, 0.55]] : r === 3 ? [[ll, 0.85], [ft, 0.15]] : r === 4 ? [[ll, 0.3], [ft, 0.7]] : [[ft, 1.0]]), true, true);
-      });
-
-      b.setZone('hair');
-      const tPts = [[0, 0.80, -0.18, 0.056], [0, 0.74, -0.38, 0.058], [0, 0.84, -0.58, 0.064], [0, 1.06, -0.68, 0.068], [0, 1.26, -0.60, 0.072], [0, 1.36, -0.48, 0.022]];
-      b.addLoftRings(tPts.map(([x, y, z, r]) => HackerSkinnedBuilder.makeRing(x, y, z, r, r, 5, Math.PI / 5)), (r) => (r >= 4 ? pal.accent : pal.hair), (r) => (r === 0 ? [[HB.hips, 0.65], [HB.tail1, 0.35]] : r === 1 ? [[HB.tail1, 0.75], [HB.tail2, 0.25]] : r === 2 ? [[HB.tail2, 0.75], [HB.tail3, 0.25]] : r === 3 ? [[HB.tail3, 0.75], [HB.tail4, 0.25]] : [[HB.tail4, 1.0]]), true, true);
-
-      // Ahoge + Cat Bell
-      b.setZone('hair');
-      b.addSpike([[-0.025, 2.22, 0.04], [0.055, 2.22, 0.02], [0.02, 2.22, -0.05]], [0.12, 2.58, 0.04], pal.hair, [[HB.head, 0.4], [HB.headAcc, 0.6]], [[HB.headAcc, 1.0]]);
-      b.setZone('metal');
-      b.addPolyChunk(0, 1.12, 0.27, 0.145, 0.145, 0.145, 1, 0xf4c44e, [[HB.chest, 0.92], [HB.spine, 0.08]], 0.2);
-      b.addPolyChunk(0, 1.04, 0.39, 0.036, 0.036, 0.025, 0, 0x121218, [[HB.chest, 0.92], [HB.spine, 0.08]], 0);
-
-      const geo = b.build();
-      const mesh = new THREE.SkinnedMesh(geo, ditherMat);
-      mesh.frustumCulled = false;
-      mesh.add(bones[0]);
-      mesh.updateMatrixWorld(true);
-      mesh.bind(skeleton);
-      v5Root.add(mesh);
-
-      const outline = new THREE.SkinnedMesh(geo, outlineMat);
-      outline.frustumCulled = false;
-      outline.bind(skeleton, mesh.bindMatrix);
-      v5Root.add(outline);
-
-      // Big rough ASCII wobble eyes (original faceMat shader) mounted directly to 30-bone head!
-      let asciiEyesPlane = null;
-      if (faceMat) {
-        asciiEyesPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.78), faceMat);
-        asciiEyesPlane.position.set(0, 0.44, 0.45);
-        asciiEyesPlane.renderOrder = 14;
-        bones[HB.head].add(asciiEyesPlane);
-      }
-
-      // Orbiting ASCII Hearts (<3, ♥, :3)
       const asciiHearts = ['<3', '♥', '♡', ':3', '<3', '♥'].map((txt, idx) => {
         const c = document.createElement('canvas'); c.width = 96; c.height = 48;
         const cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
@@ -562,21 +214,99 @@
         spr.scale.set(0.42, 0.22, 1);
         spr.userData = { angle: (idx / 6) * Math.PI * 2, radius: 0.72 + (idx % 3) * 0.20, baseY: 1.05 + (idx % 3) * 0.34, speed: 1.1 + (idx % 3) * 0.28 };
         v5Root.add(spr);
+        disposables.push(tx, spr.material);
         return spr;
       });
 
       v5Root.userData = {
-        isRigged30: true,
-        HB, bones, skeleton,
-        heroTimeUniform, stepTimeUniform,
-        asciiHearts, asciiEyesPlane,
-        nextBlink: 2.8, blinkTimer: 0,
+        ratrngFpeWrapper: true,
+        isFpeDoll: true,
+        doll,
+        baseY,
+        asciiHearts,
+        sweatSprite,
+        sweatBaseY: sweatSprite ? sweatSprite.position.y : 2.12,
+        disposables,
+        lookKey: L && L.key,
       };
       return v5Root;
     }
 
-    let v5Mascot = null;
-    setTimeout(() => { v5Mascot = buildV5Mascot(); if (drawFace) drawFace('CALM'); }, 0);
+    // Game face states drive the visible FPEDoll face. The saved eyes/mouth/colours are
+    // restored for IDLE/CALM/WALK/BLINK; saved mouth is never overwritten in storage.
+    const FACE_OVERRIDES = {
+      STRUGGLE: { eyes: 'enojado', mouth: 'wavy' },
+      SWEET: { eyes: 'enamorado', mouth: 'cat' },
+      SWEET_TALK: { eyes: 'enamorado', mouth: 'cat' },
+      HACK: { eyes: 'feliz', mouth: 'open' },
+      CELEBRATE: { eyes: 'feliz', mouth: 'open' },
+      PET_WAVE: { eyes: 'feliz', mouth: 'smile' },
+      PROUD: { eyes: 'star', mouth: 'smile' },
+      PHEW: { eyes: 'somnoliento', mouth: 'wavy' },
+      TIRED: { eyes: 'somnoliento', mouth: 'flat' },
+    };
+    function savedFaceCfg() {
+      const L = ratLook || FALLBACK_LOOK;
+      const data = (L && L.data) || (RC ? RC.defaultData() : null);
+      return { ...(RC ? RC.DEFAULT_CONFIG : {}), ...((data && data.cfg) || {}) };
+    }
+    function setFpeFaceExpr(expr) {
+      const mode = expr || 'CALM';
+      currentFaceExpr = mode;
+      if (!fpeDoll || !RC) return;
+      const base = savedFaceCfg();
+      const ov = FACE_OVERRIDES[mode] || null;
+      const eyes = ov ? ov.eyes : base.eyes;
+      const mouth = ov ? ov.mouth : base.mouth;
+      if (fpeDoll.config.eyes !== eyes || fpeDoll.config.mouth !== mouth) {
+        fpeDoll.config.eyes = eyes;
+        fpeDoll.config.mouth = mouth;
+        fpeDoll.refreshFace(true);
+      }
+      const u = v5Mascot && v5Mascot.userData;
+      if (u && u.sweatSprite) u.sweatSprite.visible = (mode === 'PHEW' || mode === 'TIRED');
+    }
+    window.__ratV3SetFaceExpr = setFpeFaceExpr;
+
+    function setProtagonistOverlay(ov) {
+      currentOverlay = ov || null;
+    }
+    function clearProtagonistOverlay() {
+      currentOverlay = null;
+    }
+    function getFaceState() {
+      const u = v5Mascot && v5Mascot.userData;
+      return {
+        expr: currentFaceExpr,
+        eyes: fpeDoll ? fpeDoll.config.eyes : null,
+        mouth: fpeDoll ? fpeDoll.config.mouth : null,
+        sweat: Boolean(u && u.sweatSprite && u.sweatSprite.visible),
+        overlay: Boolean(currentOverlay),
+      };
+    }
+
+    function disposeV5Mascot() {
+      if (!v5Mascot) return;
+      if (v5Mascot.parent) v5Mascot.parent.remove(v5Mascot);
+      const list = v5Mascot.userData && v5Mascot.userData.disposables;
+      if (Array.isArray(list)) list.forEach((d) => { if (d && d.dispose) d.dispose(); });
+      v5Mascot = null;
+    }
+    function rebuildV5Mascot(nextLook) {
+      ratLook = nextLook || (RC ? RC.resolve(RC.load()) : ratLook);
+      const piv = getBodyPivot ? getBodyPivot() : null;
+      if (!piv) return;
+      disposeV5Mascot();
+      // fpeDoll is reused: FPEDoll.rebuild() disposes old part geometries and materials stay shared.
+      v5Mascot = buildFpeDoll(ratLook);
+      if (drawFace) drawFace('CALM');
+    }
+    setTimeout(() => { rebuildV5Mascot(ratLook); }, 0);
+    if (RC && RC.subscribe) {
+      RC.subscribe((look) => {
+        if (look && (!ratLook || look.key !== ratLook.key)) rebuildV5Mascot(look);
+      });
+    }
 
 
     // ---------------------------------------------------------
@@ -1295,6 +1025,7 @@
     let streamQuipIdx = 0;
     let streamTimer = 0;
     let lastPhaseText = '';
+    let lastDurDiff = null;
 
     function pushStreamLine(text, kind) {
       if (!text) return;
@@ -1427,8 +1158,6 @@
       else if (exprState === 'PHEW') faceMode = 'PHEW';
       window.__v3ExprOverride = faceMode;
       if (drawFace) drawFace(faceMode || 'CALM');
-      const sw = getSweatSprite ? getSweatSprite() : null;
-      if (sw) sw.visible = (exprState === 'PHEW');
       if (exprState === 'HACK' || exprState === 'SWEET_TALK' || exprState === 'CELEBRATE') {
         const count = exprState === 'CELEBRATE' ? 6 : 4;
         for (let k = 0; k < count; k++) spawnHackSpark();
@@ -1717,6 +1446,10 @@
       lastTime = t;
       const expectedHw = (state.nodeNum || 0) % HW_TARGETS.length;
       if (expectedHw !== activeHwIdx) { selectHardwareTarget(expectedHw); updateRngStrip(); }
+      if (lastDurDiff !== state.legDiff) {
+        lastDurDiff = state.legDiff;
+        durStrip.querySelectorAll('[data-v4diff]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-v4diff') === state.legDiff));
+      }
       const pet = ensurePetState(state);
 
       // Unified transparent > terminal stream above her head (auto-expires lines after 6.5s)
@@ -1750,89 +1483,45 @@
       }
 
       animPhaseT += dt;
-      if (v5Mascot && v5Mascot.userData && v5Mascot.userData.isRigged30) {
+      if (v5Mascot && v5Mascot.userData && v5Mascot.userData.isFpeDoll) {
         const u = v5Mascot.userData;
-        const HB = u.HB, b = u.bones;
-        u.heroTimeUniform.value = t;
-        u.stepTimeUniform.value = Math.floor(t * 6.0);
-        b.forEach((bn) => { bn.position.copy(bn.userData.restPos); bn.rotation.copy(bn.userData.restRot); });
+        const doll = u.doll;
+        // r4tmaker update() drives shader time, saved pose, idle sway, blink, ears, mane and skirt.
+        doll.update(t, dt);
+        const J = doll.J;
+        // Reset wrapper transforms and non-pose joint channels each frame so game overlays never accumulate.
+        v5Mascot.position.set(0, u.baseY, 0);
+        v5Mascot.rotation.set(0, 0, 0);
+        v5Mascot.scale.setScalar(1.06);
+        if (J.skirt) J.skirt.rotation.y = 0;
+        if (J.mane) J.mane.rotation.y = 0;
 
-        const walking = (state.mode === 'JOURNEY') || Boolean(cutscene);
+        // Expressive reaction from player hack/sweet-talk actions (index game layer adds the rest).
         const expressiveActive = (exprState === 'SWEET_TALK' || exprState === 'HACK' || exprState === 'CELEBRATE' || exprState === 'PHEW' || exprState === 'PET_WAVE');
         if (expressiveActive && !cutscene) dollRig.rotation.y = 0.44;
         const burst = Math.max(hackPunch, exprState === 'CELEBRATE' ? 0.9 : (exprState === 'SWEET_TALK' || exprState === 'HACK' ? 0.55 : 0));
         const energy = 1.0 + burst * 1.4;
         const bounce = Math.sin(t * 5.2 * energy);
-        const sway = Math.sin(t * 2.2);
-        const tap = Math.sin(t * 11.0 * energy);
-
-        if (walking && !expressiveActive) {
-          const w = t * 8.4;
-          const sL = Math.sin(w), sR = Math.sin(w + Math.PI);
-          b[HB.hips].position.y += Math.abs(Math.cos(w)) * 0.06;
-          b[HB.hips].rotation.z = Math.sin(w) * 0.07;
-          b[HB.spine].rotation.x = 0.14;
-          b[HB.upperLegL].rotation.x = sL * 0.45;
-          b[HB.lowerLegL].rotation.x = Math.max(0, -sL) * 0.52;
-          b[HB.upperLegR].rotation.x = sR * 0.45;
-          b[HB.lowerLegR].rotation.x = Math.max(0, -sR) * 0.52;
-          b[HB.upperArmL].rotation.set(sR * 0.36, 0.12, -0.22);
-          b[HB.upperArmR].rotation.set(sL * 0.36, -0.12, 0.22);
-        } else if (exprState === 'CELEBRATE') {
+        let rootLift = 0;
+        if (exprState === 'CELEBRATE') {
           const hop = Math.abs(Math.sin(animPhaseT * 9.5));
-          b[HB.hips].position.y += hop * 0.14;
-          b[HB.hips].rotation.z = Math.sin(animPhaseT * 9.5) * 0.10;
-          b[HB.head].rotation.z = Math.sin(animPhaseT * 7.5) * 0.18;
-          b[HB.upperArmL].rotation.set(-2.05 + hop * 0.20, 0.25, -0.45);
-          b[HB.upperArmR].rotation.set(-2.05 + hop * 0.20, -0.25, 0.45);
+          rootLift = hop * 0.12;
+          if (J.armL) J.armL.rotation.z += -1.95 + hop * 0.22;
+          if (J.armR) J.armR.rotation.z += 1.95 - hop * 0.22;
+          if (J.elbowL) J.elbowL.rotation.z += 0.25;
+          if (J.elbowR) J.elbowR.rotation.z += -0.25;
+          if (J.head) J.head.rotation.z += Math.sin(animPhaseT * 7.5) * 0.12;
+        } else if (burst > 0.01) {
+          rootLift = Math.abs(bounce) * 0.035 * burst;
+          if (J.armL) J.armL.rotation.x += -0.25 * burst;
+          if (J.armR) J.armR.rotation.x += -0.25 * burst;
+          if (J.head) J.head.rotation.z += Math.sin(t * 9.0) * 0.04 * burst;
         } else {
-          b[HB.hips].position.y += Math.abs(bounce) * 0.05;
-          b[HB.hips].rotation.z = sway * 0.12;
-          b[HB.hips].rotation.y = sway * 0.10;
-          b[HB.spine].rotation.x = 0.20 + bounce * 0.05;
-          b[HB.chest].rotation.y = -sway * 0.14;
-          b[HB.head].rotation.z = 0.15 * Math.sin(t * 1.9);
-          b[HB.head].rotation.x = -0.10 + Math.sin(t * 3.6) * 0.07;
-          b[HB.head].rotation.y = sway * 0.14;
-          b[HB.upperLegL].rotation.x = -0.10 - Math.abs(bounce) * 0.08;
-          b[HB.lowerLegL].rotation.x = 0.18 + Math.abs(bounce) * 0.14;
-          b[HB.upperLegR].rotation.x = -0.10 - Math.abs(bounce) * 0.08;
-          b[HB.lowerLegR].rotation.x = 0.18 + Math.abs(bounce) * 0.14;
-          b[HB.upperArmL].rotation.set(-0.90 + tap * 0.14, 0.28, -0.32);
-          b[HB.lowerArmL].rotation.set(-0.46 - tap * 0.26, 0, -0.12);
-          b[HB.handL].rotation.x = tap * 0.42;
-          b[HB.upperArmR].rotation.set(-0.86 - tap * 0.14, -0.28, 0.32);
-          b[HB.lowerArmR].rotation.set(-0.50 + tap * 0.26, 0, 0.12);
-          b[HB.handR].rotation.x = -tap * 0.42;
+          rootLift = Math.abs(bounce) * 0.012;
         }
-        b[HB.earL].rotation.z = -0.18 + Math.sin(t * 6.5) * 0.16;
-        b[HB.earR].rotation.z = 0.18 - Math.sin(t * 6.5 + 0.8) * 0.16;
-        b[HB.hairL].rotation.z = -sway * 0.15;
-        b[HB.hairR].rotation.z = -sway * 0.15;
-        b[HB.hairBack].rotation.x = 0.16 + Math.abs(bounce) * 0.12;
-        b[HB.headAcc].rotation.z = Math.sin(t * 8.0) * 0.26;
-        b[HB.tail1].rotation.y = Math.sin(t * 4.0) * 0.42;
-        b[HB.tail2].rotation.y = Math.sin(t * 4.0 - 0.6) * 0.48;
-        b[HB.tail3].rotation.y = Math.sin(t * 4.0 - 1.2) * 0.52;
-        b[HB.tail4].rotation.y = Math.sin(t * 4.0 - 1.8) * 0.55;
-
-        if (u.asciiEyesPlane) {
-          u.asciiEyesPlane.position.y = 0.44 + Math.sin(t * 3.1) * 0.014;
-          u.asciiEyesPlane.rotation.z = Math.sin(t * 3.7) * 0.04;
-          const eyeScale = 1.0 + Math.sin(t * 5.2) * 0.025 + burst * 0.06;
-          u.asciiEyesPlane.scale.set(eyeScale, eyeScale, 1);
-        }
-        if (exprState === 'IDLE' && !walking) {
-          u.nextBlink -= dt;
-          if (u.nextBlink <= 0 && u.blinkTimer <= 0) {
-            u.blinkTimer = 0.13;
-            u.nextBlink = 3.0 + Math.random() * 2.4;
-            if (drawFace && !window.__v3ExprOverride) drawFace('BLINK');
-          }
-          if (u.blinkTimer > 0) {
-            u.blinkTimer -= dt;
-            if (u.blinkTimer <= 0 && drawFace && !window.__v3ExprOverride) drawFace('CALM');
-          }
+        v5Mascot.position.y = u.baseY + rootLift;
+        if (u.sweatSprite && u.sweatSprite.visible) {
+          u.sweatSprite.position.y = u.sweatBaseY + Math.sin(t * 6.0) * 0.04;
         }
         if (u.asciiHearts) {
           for (let hi = 0; hi < u.asciiHearts.length; hi++) {
@@ -1843,6 +1532,35 @@
               spr.userData.baseY + Math.sin(t * 2.8 + spr.userData.angle) * 0.20,
               0.20 + Math.sin(a) * spr.userData.radius * 0.72
             );
+          }
+        }
+
+        // Game layer overlay from index.html: walking, struggle, proud/rare chest stunts, journey.
+        const ov = currentOverlay;
+        if (ov) {
+          if (ov.offsetX) v5Mascot.position.x += ov.offsetX;
+          if (ov.offsetZ) v5Mascot.position.z += ov.offsetZ;
+          if (ov.liftY) v5Mascot.position.y += ov.liftY;
+          if (ov.rotX) v5Mascot.rotation.x += ov.rotX;
+          if (ov.rotY) v5Mascot.rotation.y += ov.rotY;
+          if (ov.rotZ) v5Mascot.rotation.z += ov.rotZ;
+          if (typeof ov.scale === 'number') {
+            v5Mascot.scale.setScalar(1.06 * ov.scale);
+          } else if (ov.scale) {
+            const sx = ov.scale.x === undefined ? 1 : ov.scale.x;
+            const sy = ov.scale.y === undefined ? 1 : ov.scale.y;
+            const sz = ov.scale.z === undefined ? 1 : ov.scale.z;
+            v5Mascot.scale.set(1.06 * sx, 1.06 * sy, 1.06 * sz);
+          }
+          if (ov.joints) {
+            for (const key of Object.keys(ov.joints)) {
+              const j = J[key];
+              const off = ov.joints[key];
+              if (!j || !off) continue;
+              j.rotation.x += off[0] || 0;
+              j.rotation.y += off[1] || 0;
+              j.rotation.z += off[2] || 0;
+            }
           }
         }
       }
@@ -2093,7 +1811,7 @@
         petDrawer.classList.toggle('open', open);
         if (open) renderPetDrawer();
       },
-      petRig, fgHudGroup, hwMeshes, setHackExpression, spawnHackSpark, nextSweetTalkLine, syncTheme: (pal) => {
+      petRig, fgHudGroup, hwMeshes, setHackExpression, spawnHackSpark, nextSweetTalkLine, setFaceExpr: setFpeFaceExpr, setProtagonistOverlay, clearProtagonistOverlay, getFaceState, getDoll: () => fpeDoll, getMascot: () => v5Mascot, syncTheme: (pal) => {
         if (!pal) return;
         const cR = new THREE.Color(pal.r || '#ff1e38');
         const cA = new THREE.Color(pal.a || '#f4f6fa');
@@ -2109,7 +1827,7 @@
             }
           });
         }
-      }, getActiveRngBonuses, trickPet, isExpressiveActive: () => (exprState === 'SWEET_TALK' || exprState === 'HACK' || exprState === 'CELEBRATE' || exprState === 'PHEW' || exprState === 'PET_WAVE'), getMascot: () => v5Mascot
+      }, getActiveRngBonuses, trickPet, isExpressiveActive: () => (exprState === 'SWEET_TALK' || exprState === 'HACK' || exprState === 'CELEBRATE' || exprState === 'PHEW' || exprState === 'PET_WAVE')
     };
     root.RatV3World = api;
     return api;

@@ -1,0 +1,15 @@
+{
+  "name": "stayawake",
+  "version": "6.1.0",
+  "private": true,
+  "type": "module",
+  "description": "STAY AWAKE hub with shared R4TMAKER rat and unlock catalog.",
+  "scripts": {
+    "serve": "node scripts/serve.mjs 4173",
+    "build:rat-doll": "node scripts/build-rat-doll.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test tests/",
+    "smoke": "node scripts/browser-smoke.mjs",
+    "verify": "npm run check && npm test && npm run smoke"
+  }
+}
