@@ -1,10 +1,21 @@
-# ratgames
+# STAY AWAKE
 
-interactive 3d portfolio hub: https://kitten-weed.github.io/
+Interactive 3D portfolio hub and games: https://stayawake.ca/ (https://kitten-weed.github.io/)
 itch.io: https://kittenweed.itch.io/
 
-## Local fork notes
+## Local development
 
-This directory is the local STAY AWAKE fork used for the shared protagonist, R4TMAKER CATALOG and unlock-catalog work. Serve it from the repository root with `npm run serve:fork` (http://127.0.0.1:4174/).
+Serve the repository root with `npm run serve` (http://127.0.0.1:4173/). The hub is at `/`; apps live at `/apps/r4tmaker/`, `/apps/ratrng/`, `/apps/br3w/`, `/apps/f4ll/`, `/apps/b3ll/` and `/apps/st0mp/`.
 
-Architecture, frozen save contracts, maintenance rules, verification records and the changelog live in the repository root: `README.md`, `docs/ARCHITECTURE.md`, `docs/MAINTENANCE.md`, `docs/VERIFICATION.md`, `CHANGELOG.md`.
+Checks (Node 22+):
+
+```bash
+npm run check       # syntax + single-source consistency
+npm test            # unit tests
+npm run smoke       # headless Chrome regression (set CHROME_BIN if needed)
+npm run verify      # all three
+```
+
+`npm run build:rat-doll` regenerates `apps/shared/rat-doll.js` from the R4TMAKER engine sources. `scripts/build-st0mp-data.mjs` rebuilds `apps/st0mp/data/atlas.json` from `data/polyfork-index.json`.
+
+GitHub Pages deploys from `main` with the legacy Pages builder (no Actions workflow).

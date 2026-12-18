@@ -913,6 +913,31 @@ if (typeof raw.swarmDepth === 'number') state.swarmDepth = raw.swarmDepth;
 if (typeof raw.shrineLv === 'number') state.shrineLv = raw.shrineLv;
 if (typeof raw.decryptSec === 'number') state.decryptSec = raw.decryptSec;
 if (typeof raw.ritualFocusLeft === 'number') state.ritualFocusLeft = raw.ritualFocusLeft;
+if (raw.v3Pet && typeof raw.v3Pet === 'object') {
+  const p = raw.v3Pet;
+  const pnum = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  state.v3Pet = {
+    xp: Math.max(0, pnum(p.xp, 0)),
+    stage: Math.max(0, Math.floor(pnum(p.stage, 0))),
+    mood: Math.min(1, Math.max(0.2, pnum(p.mood, 0.72))),
+    scrap: Math.max(0, Math.floor(pnum(p.scrap, 0))),
+    boops: Math.max(0, Math.floor(pnum(p.boops, 0))),
+    tricks: Math.max(0, Math.floor(pnum(p.tricks, 0))),
+    feeds: Math.max(0, Math.floor(pnum(p.feeds, 0))),
+    bond: Math.min(100, Math.max(0, pnum(p.bond, 0))),
+    playBuffSec: Math.max(0, pnum(p.playBuffSec, 0))
+  };
+}
+if (raw.v3UnlocksSeen && typeof raw.v3UnlocksSeen === 'object') {
+  state.v3UnlocksSeen = { pet: !!raw.v3UnlocksSeen.pet, gear: !!raw.v3UnlocksSeen.gear, daily: !!raw.v3UnlocksSeen.daily };
+}
+if (typeof raw.v3HwIdx === 'number' && Number.isFinite(raw.v3HwIdx)) state.v3HwIdx = raw.v3HwIdx;
+if (typeof raw.roomTagsLeft === 'number' && Number.isFinite(raw.roomTagsLeft)) state.roomTagsLeft = Math.max(0, Math.floor(raw.roomTagsLeft));
+if (typeof raw.roomTagsMax === 'number' && Number.isFinite(raw.roomTagsMax)) state.roomTagsMax = Math.max(1, Math.floor(raw.roomTagsMax));
+if (raw.unlockedPalettes && typeof raw.unlockedPalettes === 'object') {
+  state.unlockedPalettes = {};
+  Object.keys(raw.unlockedPalettes).forEach((k) => { if (raw.unlockedPalettes[k]) state.unlockedPalettes[k] = true; });
+}
 }
 } catch (_) {}
 function getTodayKey() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -1570,8 +1595,11 @@ const drawer = document.getElementById('drawer');
 const drawerTitle = document.getElementById('drawer-title');
 const drawerBody = document.getElementById('drawer-body');
 const drawerClose = document.getElementById('drawer-close');
+// Windows browsers composite WebGL slower; keep the same picture at a lower pixel cap there.
+const IS_WINDOWS = /win/i.test((navigator.userAgentData && navigator.userAgentData.platform) || (typeof navigator !== 'undefined' ? (navigator.platform || navigator.userAgent) : '') || '');
+const MAX_PIXEL_RATIO = IS_WINDOWS ? 1.25 : 1.75;
 const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_WINDOWS ? 1.25 : 2));
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(PALETTES[0].g, 11.2, 24.5);
 const camera = new THREE.PerspectiveCamera(38, 9 / 16, 0.1, 160);
@@ -2044,6 +2072,8 @@ const sp = getLegSpec(d);
 chip.textContent = sp.label + ' ' + formatMMSS(sp.sec);
 chip.classList.toggle('active', d === state.legDiff);
 });
+const durStripEl = document.getElementById('v4-dur-strip');
+if (durStripEl) durStripEl.classList.toggle('hack-hidden', state.mode === 'JOURNEY');
 }
 let toastTimer = null;
 function showToast(main, sub) {
@@ -2242,6 +2272,13 @@ const critChance = (isGearEquipped('nullp') ? 0.25 : 0) + getRareUpgLv('u_crit')
 const isCrit = Math.random() < critChance;
 const copies = (mut ? mut.mult : 1) * twinBonus * (isCrit ? 2 : 1);
 state.tagStock[best.id] = (state.tagStock[best.id] || 0) + copies;
+let petBonusTag = null;
+if (v3Rng && v3Rng.extraTagChance && Math.random() < v3Rng.extraTagChance) {
+const petRoll = rollTitle(luck * 0.85);
+state.discovered[petRoll.id] = (state.discovered[petRoll.id] || 0) + 1;
+state.tagStock[petRoll.id] = (state.tagStock[petRoll.id] || 0) + 1;
+petBonusTag = petRoll;
+}
 let isNewBest = false;
 if (best.odds > getTitleById(state.rarestId).odds) {
 state.rarestId = best.id;
@@ -2249,6 +2286,7 @@ state.activeTitleId = best.id;
 isNewBest = true;
 }
 if (window.RatV3World) window.RatV3World.onNodeCracked({ best, isCrit, isPity, isNewBest, mut });
+if (window.RatV3World && window.RatV3World.onChestOpened) window.RatV3World.onChestOpened();
 const rareBias = isGearEquipped('voidc') ? 4 : 1;
 campLoop.rareAnim = pickRareAnimForOdds(best.odds * rareBias, Boolean(mut));
 state.seenAnims[campLoop.rareAnim] = true;
@@ -2269,7 +2307,7 @@ AudioEngine.playChime(best.tier, isNewBest || Boolean(mut));
 const mutPrefix = mut ? ('[' + mut.name + '] ') : '';
 const sellEst = Math.max(1, Math.round(best.sellVal * copies * getSellMult()));
 const extraTag = isPity ? ' FATE×8' : (usedPot > 1 ? (' POT×' + usedPot) : (overclock ? ' COIL×5' : (bonusLabel ? (' ' + bonusLabel) : '')));
-showToast((isNewBest ? '* ' : '') + mutPrefix + best.name, best.blurb + ' [SELL ♥' + sellEst.toLocaleString() + ']' + extraTag);
+showToast((isNewBest ? '* ' : '') + mutPrefix + best.name, best.blurb + ' [SELL ♥' + sellEst.toLocaleString() + ']' + extraTag + (petBonusTag ? ' · PET FIND: ' + petBonusTag.name : ''));
 if (best.tier >= 2 || isNewBest || mut) triggerTear();
 }
 function dropMonsterGear(monster) {
@@ -2302,6 +2340,8 @@ if (state.mode === 'JOURNEY' && journey.remainingSec > 1.5) {
 state.mode = 'JOURNEY';
 campGroup.visible = false;
 eventRig.visible = true;
+if (window.RatV3World && window.RatV3World.setHackMode) window.RatV3World.setHackMode(true);
+campOuterHalo.visible = false;
 const spec = getLegSpec(state.legDiff);
 journey.diff = spec.diff;
 ensureRoomTags();
@@ -2327,6 +2367,8 @@ syncTopTitleBanner();
 }
 function returnToCamp(completedLeg) {
 state.mode = 'CHEST';
+if (window.RatV3World && window.RatV3World.setHackMode) window.RatV3World.setHackMode(false);
+campOuterHalo.visible = true;
 clearAsciiTrails();
 campGroup.visible = true;
 eventRig.visible = false;
@@ -2358,6 +2400,11 @@ for (let bt = 0; bt < (journey.bonusTags || 0); bt++) {
 const bRoll = rollTitle(getTotalLuck(false, false) * mult);
 state.discovered[bRoll.id] = (state.discovered[bRoll.id] || 0) + 1;
 state.tagStock[bRoll.id] = (state.tagStock[bRoll.id] || 0) + 1;
+}
+if (window.RatV3World && window.RatV3World.awardPetXp) {
+  window.RatV3World.awardPetXp(dKey === 'hard' ? 20 : (dKey === 'med' ? 12 : 7));
+  if (window.RatV3World.onHackCleared) window.RatV3World.onHackCleared();
+  if (typeof saveState === 'function') saveState();
 }
 }
 syncHUD();
@@ -2749,6 +2796,7 @@ activeTab = tab;
 if (tab === 'gear') state.hasNewGear = false;
 if (tab === 'luck') state.hasNewUnlock = false;
 drawer.classList.add('open');
+if (window.RatV3World && window.RatV3World.closePetDrawer) window.RatV3World.closePetDrawer();
 btnLuck.classList.toggle('open', tab === 'luck');
 btnGear.classList.toggle('open', tab === 'gear');
 btnTitles.classList.toggle('open', tab === 'titles');
@@ -3070,7 +3118,7 @@ state.perfMode,
 true, false,
 () => {
 state.perfMode = state.perfMode === '60' ? '30' : (state.perfMode === '30' ? 'POTATO' : '60');
-renderer.setPixelRatio(state.perfMode === 'POTATO' ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.setPixelRatio(state.perfMode === 'POTATO' ? 1 : Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
 saveState(); renderDrawer();
 }
 );

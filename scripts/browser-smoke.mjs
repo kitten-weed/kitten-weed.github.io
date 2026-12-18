@@ -6,8 +6,7 @@
  * It starts private dev servers on ephemeral ports and a fresh headless Chrome
  * profile, drives the real pages with CDP mouse/keyboard input, and checks:
  *   - hub `/` renders the hi-scores strip and loads the shared modules;
- *   - stand-alone lab `/` (root server) boots with no page errors;
- *   - fork R4TMAKER boots with zero page errors and 8/36 catalog after seeding
+ *   - R4TMAKER boots with zero page errors and 8/36 catalog after seeding
  *     only RIBBON BOW + PSX 32-BIT for the control test;
  *   - real pointer clicks at UI3D.controlPoint() targets cycle accessory
  *     `none -> bow` and FX `clay -> psx` (no retry/renavigate loop);
@@ -20,6 +19,7 @@
  *     it even while the search field has focus and does not leave hidden focus;
  *   - RATRNG boots with the derived palette table and visible HARD strip, and
  *     a real palette-pill click selects and applies `AMBER.SH` (warm);
+ *   - ST0MP boots its 20-city atlas, title screen and canvas;
  *   - no page errors occur (favicon noise is ignored).
  *
  * Needs Node 22+ (built-in WebSocket) and a local Chrome/Chromium. Override
@@ -286,8 +286,6 @@ async function main() {
   }
   const chromePath = findChrome();
 
-  const rootServer = await startServer(['0']);
-  cleanups.push(() => rootServer.child.kill('SIGTERM'));
   const forkServer = await startServer(['0', '.']);
   cleanups.push(() => forkServer.child.kill('SIGTERM'));
 
@@ -318,21 +316,7 @@ async function main() {
   assert(hub.hiVisible, `hub hi-scores strip is not visible on screen: ${JSON.stringify(hub.hiRect)}`);
   console.log(`SMOKE OK: hub renders (${hub.hiScores})`);
 
-  // 2. Stand-alone lab (root server) boots with the shared engine wrappers.
-  activeStep = 'standalone-lab';
-  await session.navigate(`${rootServer.origin}/`, 1200);
-  await session.waitFor("!!document.querySelector('#boot.hidden')", 15000, 'stand-alone lab boot');
-  const lab = await session.evaluate(`(() => ({
-    booted: !!document.querySelector('#boot.hidden'),
-    bootError: document.querySelector('#boot')?.innerText?.includes('COULD NOT START') || false,
-    canvas: !!document.querySelector('canvas'),
-    drawer: !!document.querySelector('#drawer'),
-  }))()`);
-  assert(lab.booted && !lab.bootError && lab.canvas && lab.drawer, 'stand-alone lab did not boot cleanly');
-  console.log('SMOKE OK: stand-alone lab boots on the shared engine');
-
-  // 3. Seed only RIBBON BOW + PSX 32-BIT for the R4TMAKER edit-path test.
-  // The seed must happen on the fork origin (the previous page was the root server).
+  // 2. Seed only RIBBON BOW + PSX 32-BIT for the R4TMAKER edit-path test.
   activeStep = 'r4tmaker';
   await session.navigate(`${forkServer.origin}/`, 300);
   await session.evaluate(`localStorage.setItem('stayawake.rat-unlocks.v1', JSON.stringify({
@@ -516,9 +500,29 @@ async function main() {
   assert(palette.savedPaletteIdx === 1, `RATRNG palette click did not persist paletteIdx=1 (got ${palette.savedPaletteIdx})`);
   console.log(`SMOKE OK: real click cycles RATRNG palette ${paletteBefore} -> ${palette.pill}`);
 
+  // 7. ST0MP boots its atlas, title screen and canvas.
+  activeStep = 'st0mp';
+  await session.navigate(`${forkServer.origin}/apps/st0mp/`, 500);
+  await session.waitFor('!!window.ST0MP', 20000, 'ST0MP boot');
+  await sleep(800);
+  const st0mp = await session.evaluate(`(() => {
+    const c = document.getElementById('gl');
+    const r = c ? c.getBoundingClientRect() : null;
+    return {
+      title: document.title,
+      mode: window.ST0MP?.mode ?? null,
+      atlasRooms: window.ST0MP?.atlas?.cityOrder?.length ?? 0,
+      canvas: !!(r && r.width > 0 && r.height > 0),
+      titleVisible: !document.getElementById('title-screen')?.classList.contains('hidden'),
+    };
+  })()`);
+  assert(st0mp.title === 'ST0MP // SMASH SHIFT', `ST0MP title mismatch: ${st0mp.title}`);
+  assert(st0mp.mode === 'TITLE' && st0mp.atlasRooms >= 20 && st0mp.canvas && st0mp.titleVisible, `ST0MP did not boot cleanly: ${JSON.stringify(st0mp)}`);
+  console.log(`SMOKE OK: ST0MP boots (${st0mp.atlasRooms} cities) with title screen and canvas`);
+
   const filteredErrors = pageErrors.filter((message) => !/favicon\.ico/.test(message));
   assert(filteredErrors.length === 0, `page errors:\n${filteredErrors.join('\n')}`);
-  console.log('SMOKE OK: zero page errors across hub, lab, R4TMAKER, CATALOG, drawer and RATRNG');
+  console.log('SMOKE OK: zero page errors across hub, R4TMAKER, CATALOG, drawer, RATRNG and ST0MP');
 }
 
 let exitCode = 0;

@@ -3,10 +3,10 @@
  * Cache policy: documents are network-first so new builds load after deploy;
  * versioned static assets are cache-first. Bump CACHE whenever any listed asset
  * (including ./rat-palettes.js, ./rat-rng-main.js and ../shared/rat-character.js,
- * rat-doll.js or rat-unlock-*.js) changes, so installed clients drop the old cache on activate.
+ * rat-doll.js or rat-unlocks.js) changes, so installed clients drop the old cache on activate.
  * Keep ASSETS in sync with the scripts/styles the page actually loads.
  */
-const CACHE = 'ratrng-v6.1.0';
+const CACHE = 'ratrng-v6.1.1';
 const ASSETS = [
   './', './index.html', './rat-style.css', './rat-v3-world.js', './rat-rng-main.js',
   './rat-palettes.js', './rat-data.js', './rat-sim.js', './rat-ui-tty.js',

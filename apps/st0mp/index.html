@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07080c" />
+  <title>ST0MP // SMASH SHIFT</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307080c'/%3E%3Cellipse cx='16' cy='21' rx='6.5' ry='5.5' fill='%23ffcf4a'/%3E%3Ccircle cx='8' cy='14.5' r='2.7' fill='%23ffcf4a'/%3E%3Ccircle cx='13' cy='9.5' r='2.7' fill='%23ffcf4a'/%3E%3Ccircle cx='19' cy='9.5' r='2.7' fill='%23ffcf4a'/%3E%3Ccircle cx='24' cy='14.5' r='2.7' fill='%23ffcf4a'/%3E%3C/svg%3E" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../shared/vendor/three-r180/three.module.js",
+        "three/addons/": "../shared/vendor/three-r180/addons/"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<div id="game-root">
+  <canvas id="gl"></canvas>
+  <div id="fx-vignette"></div>
+  <div id="fx-grain"></div>
+  <div id="fx-scan"></div>
+  <div id="damage-flash"></div>
+  <canvas id="cutscene" class="hidden" aria-hidden="true"></canvas>
+
+  <!-- gameplay HUD: big numbers, icons, almost no words -->
+  <div id="hud" class="hidden">
+    <div class="hud-tl">
+      <div class="hud-map-row"><span id="hud-map">MAP 01</span><span id="hud-phase">PATROLS</span></div>
+      <div class="hud-city"><span id="hud-city-num">01</span><span id="hud-city-name">STREET</span></div>
+    </div>
+    <div class="hud-tr">
+      <div class="hud-prop-line"><b id="hud-prop">$0</b><span id="hud-goal">/ $0</span></div>
+      <div class="bar flat"><i id="hud-prop-fill"></i></div>
+      <div class="hud-fur"><div id="hud-fur-pips"></div><b id="hud-fur">10</b></div>
+      <div class="hud-tools">
+        <button id="hud-mute" class="hud-3d" type="button" title="Mute (M)" aria-label="Mute">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="wave" d="M22 11c2 2 2 8 0 10M26 7c4 4 4 14 0 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path class="slash" d="M6 6l20 20" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>
+        </button>
+        <button id="hud-pause" class="hud-3d" type="button" title="Pause (Esc)" aria-label="Pause">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="6" width="6" height="20" rx="2" fill="currentColor"/><rect x="18" y="6" width="6" height="20" rx="2" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="boss-bar" class="hidden">
+      <div class="boss-name" id="boss-name">THE GENERAL</div>
+      <div class="bar boss"><i id="boss-fill"></i></div>
+    </div>
+    <div class="hud-bottom">
+      <div class="hud-growth">
+        <div class="level-chip"><span class="lv-tag">LV</span><b id="hud-level">01</b></div>
+        <div class="growth-stack">
+          <div class="bar growth"><i id="hud-growth-fill"></i></div>
+          <div class="rampage-row"><span class="ramp-ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M18 3 7 18h7l-1 11 12-16h-8z" fill="currentColor"/></svg></span><div class="bar ramp"><i id="hud-rampage-fill"></i></div><span id="hud-rampage-hint"></span></div>
+        </div>
+        <div class="brain-chip"><span class="brain-ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 28 16 16 28 4 16z" fill="currentColor"/></svg></span><b id="hud-brain">000</b></div>
+      </div>
+      <div id="abilities">
+        <div class="ability" data-ab="stomp" role="button" tabindex="0" title="Stomp (Space)" aria-label="Stomp">
+          <span class="ab-glyph"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="21" rx="6.6" ry="5.4" fill="currentColor"/><circle cx="8" cy="14.5" r="2.7" fill="currentColor"/><circle cx="13" cy="9.5" r="2.7" fill="currentColor"/><circle cx="19" cy="9.5" r="2.7" fill="currentColor"/><circle cx="24" cy="14.5" r="2.7" fill="currentColor"/></svg></span>
+          <span class="ab-key">SPC</span><i class="cd"></i>
+        </div>
+        <div class="ability" data-ab="sweep" role="button" tabindex="0" title="Sweep (F)" aria-label="Sweep">
+          <span class="ab-glyph"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 22c0-7 5-12 12-12 3.4 0 6.4 1.3 8.4 3.4" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/><path d="M27 5v8h-8" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="ab-key">F</span><i class="cd"></i>
+        </div>
+        <div class="ability" data-ab="roar" role="button" tabindex="0" title="Roar (E)" aria-label="Roar">
+          <span class="ab-glyph"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="M22 11c2 2 2 8 0 10M26 7c4 4 4 14 0 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></span>
+          <span class="ab-key">E</span><i class="cd"></i>
+        </div>
+        <div class="ability" data-ab="rampage" role="button" tabindex="0" title="Rampage (R)" aria-label="Rampage">
+          <span class="ab-glyph"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M18 3 7 18h7l-1 11 12-16h-8z" fill="currentColor"/></svg></span>
+          <span class="ab-key">R</span><i class="cd"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="banners"></div>
+  <div id="qte-layer" class="hidden" aria-hidden="true"></div>
+
+  <!-- title -->
+  <div id="title-screen" class="screen">
+    <div class="title-main">
+      <h1 class="title-logo">ST<span class="red">0</span>MP</h1>
+      <div class="title-actions">
+        <button id="btn-start" class="btn primary" type="button"><span class="btn-label">CLOCK IN</span><span class="btn-arrow">→</span></button>
+        <button id="btn-resume" class="btn hidden" type="button">RESUME</button>
+        <button id="btn-cities" class="btn" type="button">CITIES</button>
+        <button id="btn-perks" class="btn" type="button">PERKS</button>
+        <button id="btn-atlas" class="btn" type="button">ATLAS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- city select -->
+  <div id="city-screen" class="screen overlay hidden">
+    <div class="overlay-inner">
+      <div class="overlay-head">
+        <div><div class="kicker">CITY SELECT</div><h2>CHOOSE A CITY</h2></div>
+        <div class="overlay-right"><span class="overlay-clock"><span class="big-num" id="cities-count">20</span><span class="dim">CITIES / 4,458 MODELS</span></span></div>
+        <button class="btn close" type="button" data-close="city-screen" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="city-grid" class="city-grid"></div>
+      <div class="overlay-foot">
+        <button id="btn-night" class="btn small" type="button">NIGHT MODE: LOCKED</button>
+        <span class="dim">Win a city to open the next. Beat City 20 to unlock NIGHT MODE.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- perks -->
+  <div id="perks-screen" class="screen overlay hidden">
+    <div class="overlay-inner narrow">
+      <div class="overlay-head">
+        <div><div class="kicker">OVERTIME // PERKS</div><h2>SPEND THE HOURS</h2></div>
+        <div class="overlay-right"><span class="overlay-clock"><span class="big-num" id="perks-overtime">0</span><span class="dim">OVERTIME</span></span></div>
+        <button class="btn close" type="button" data-close="perks-screen" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="perks-list" class="perk-list"></div>
+    </div>
+  </div>
+
+  <!-- atlas -->
+  <div id="atlas-screen" class="screen overlay hidden">
+    <div class="overlay-inner">
+      <div class="overlay-head">
+        <div><div class="kicker">THE CITY IS THE CATALOGUE</div><h2>ATLAS</h2></div>
+        <div class="overlay-right"><span class="overlay-clock"><span class="big-num" id="atlas-count">000</span><span class="dim">/ 4,458 FILES</span></span></div>
+        <button class="btn close" type="button" data-close="atlas-screen" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="atlas-summary" id="atlas-summary"></div>
+      <div id="atlas-list"></div>
+    </div>
+  </div>
+
+  <!-- mutation draft -->
+  <div id="draft-screen" class="overlay hidden">
+    <div class="draft-wrap">
+      <div class="draft-head"><div class="kicker" id="draft-kicker">GROWTH LV 02</div><h2>CHOOSE A MUTATION</h2></div>
+      <div id="draft-cards" class="draft-cards"></div>
+      <div class="draft-foot">
+        <button id="btn-reroll" class="btn" type="button">REROLL <span id="reroll-cost">10 BRAIN</span></button>
+        <button id="btn-skip" class="btn" type="button">SKIP <span>+5 BRAIN</span></button>
+        <span id="draft-brain" class="draft-brain">BRAIN 0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- pause -->
+  <div id="pause-screen" class="overlay hidden">
+    <div class="pause-wrap">
+      <div class="kicker">SHIFT PAUSED</div>
+      <h2>PAUSED</h2>
+      <div class="pause-actions">
+        <button id="btn-resume-run" class="btn primary" type="button">RESUME</button>
+        <button id="btn-restart-run" class="btn" type="button">RESTART</button>
+        <button id="btn-quit-run" class="btn" type="button">QUIT</button>
+      </div>
+      <div class="pause-help">
+        <span><b>WASD</b> MOVE</span><span><b>SPACE</b> STOMP</span><span><b>F</b> SWEEP</span><span><b>E</b> ROAR</span><span><b>R</b> RAMPAGE</span><span><b>M</b> MUTE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- end -->
+  <div id="end-screen" class="overlay hidden">
+    <div class="end-wrap">
+      <div class="kicker" id="end-kicker">CITY 01 // STREET</div>
+      <h2 id="end-title">SEDATED</h2>
+      <div id="end-stars" class="end-stars"></div>
+      <p id="end-line" class="end-line"></p>
+      <div id="end-stats" class="end-stats"></div>
+      <div class="end-actions">
+        <button id="btn-next-city" class="btn primary" type="button">NEXT CITY →</button>
+        <button id="btn-replay" class="btn" type="button">REPLAY</button>
+        <button id="btn-end-cities" class="btn" type="button">CITIES</button>
+        <button id="btn-end-title" class="btn" type="button">TITLE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- touch controls -->
+  <div id="touch-ui" aria-hidden="true">
+    <div class="touch-dpad">
+      <button type="button" data-move="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19H3z" fill="currentColor"/></svg></button>
+      <button type="button" data-move="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 19 3v18z" fill="currentColor"/></svg></button>
+      <button type="button" data-move="down" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20 3 5h18z" fill="currentColor"/></svg></button>
+      <button type="button" data-move="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12 5 21V3z" fill="currentColor"/></svg></button>
+    </div>
+    <div class="touch-actions">
+      <button type="button" data-touch-act="stomp" aria-label="Stomp"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="21" rx="6.6" ry="5.4" fill="currentColor"/><circle cx="8" cy="14.5" r="2.7" fill="currentColor"/><circle cx="13" cy="9.5" r="2.7" fill="currentColor"/><circle cx="19" cy="9.5" r="2.7" fill="currentColor"/><circle cx="24" cy="14.5" r="2.7" fill="currentColor"/></svg></button>
+      <button type="button" data-touch-act="sweep" aria-label="Sweep"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 22c0-7 5-12 12-12 3.4 0 6.4 1.3 8.4 3.4" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/><path d="M27 5v8h-8" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" data-touch-act="roar" aria-label="Roar"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="M22 11c2 2 2 8 0 10M26 7c4 4 4 14 0 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></button>
+      <button type="button" data-touch-act="rampage" aria-label="Rampage"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M18 3 7 18h7l-1 11 12-16h-8z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<script src="../shared/rat-character.js"></script>
+<script src="../shared/rat-unlocks.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

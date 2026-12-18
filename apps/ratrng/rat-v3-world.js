@@ -11,10 +11,11 @@
   ];
 
   const PET_STAGES = [
-    { stage: 0, name: 'BIT_RAT',         ascii: '/\\_/\\\n( o.o )',    reqXp: 0,    rate: 0.25,  trick: 'SCAVENGE: passive scrap siphon' },
-    { stage: 1, name: 'VISOR_RAT',       ascii: '/\\_/\\\n[ === ]',    reqXp: 120,  rate: 0.85,  trick: 'SNIFF: reveals node reward bias' },
-    { stage: 2, name: 'ORBIT_DAEMON',    ascii: 'o /\\_/\\ o\n  [=^=]', reqXp: 380,  rate: 2.4, trick: 'ZAP: +18% luck & faster fever' },
-    { stage: 3, name: 'KERNEL_FAMILIAR', ascii: '* /\\_/\\ *\n <[@@@]>', reqXp: 900,  rate: 6.5, trick: 'OVERCLOCK PURR: +35% yields' }
+    { stage: 0, name: 'BIT_RAT',         ascii: '/\\_/\\\n( o.o )',    reqXp: 0,    rate: 1.2,  trick: 'SCAVENGE: passive +♥/s & scrap finds' },
+    { stage: 1, name: 'VISOR_RAT',       ascii: '/\\_/\\\n[ === ]',    reqXp: 120,  rate: 2.4,  trick: 'SNIFF: +8% luck · +1 scrap per chest' },
+    { stage: 2, name: 'ORBIT_DAEMON',    ascii: 'o /\\_/\\ o\n  [=^=]', reqXp: 380,  rate: 4.5, trick: 'ZAP: +18% luck · +20% fever' },
+    { stage: 3, name: 'KERNEL_FAMILIAR', ascii: '* /\\_/\\ *\n <[@@@]>', reqXp: 900,  rate: 8.0, trick: 'OVERCLOCK PURR: +25% luck · +35% yields' },
+    { stage: 4, name: 'VOID_FAMILIAR',   ascii: '✦ ^..^ ✦\n<[◈◈◈]>',       reqXp: 2200, rate: 14.0, trick: 'VOID PURR: +40% luck · +12% bonus tag' }
   ];
 
   const UNLOCK_DEFS = [
@@ -22,10 +23,10 @@
       id: 'pet',
       atCracks: 8,
       title: '> SIGNAL ACQUIRED: //PET',
-      body: 'After 8 hacked nodes, a stray wireframe daemon followed you home.\nTap //PET on the left to feed it scrap and evolve it.',
+      body: 'After 8 cracked chests, a stray wireframe daemon followed you home.\nOpen //PET to feed it scrap, play with it and evolve it.',
       mentorFace: '/(o_o)\\',
       speaker: '/(o_o)\\  STRAY DAEMON',
-      learnText: 'I FOLLOWED YOU OUT OF THE NODE. FEED ME SCRAP TO EVOLVE!'
+      learnText: 'I FOLLOWED YOU OUT OF THE NODE. FEED ME SCRAP AND PLAY TO EVOLVE!'
     },
     {
       id: 'gear',
@@ -48,15 +49,25 @@
   ];
 
   function ensurePetState(state) {
-    if (!state.v3Pet) state.v3Pet = { xp: 0, stage: 0, mood: 0.72, scrap: 0, boops: 0 };
-    if (!state.v3UnlocksSeen) state.v3UnlocksSeen = {};
-    if (typeof state.v3HwIdx !== 'number') state.v3HwIdx = 0;
+    if (!state.v3Pet || typeof state.v3Pet !== 'object') state.v3Pet = { xp: 0, stage: 0, mood: 0.72, scrap: 2, boops: 0, tricks: 0, feeds: 0, bond: 0, playBuffSec: 0 };
+    const pet = state.v3Pet;
+    const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+    pet.xp = Math.max(0, num(pet.xp, 0));
+    pet.mood = Math.min(1, Math.max(0.2, num(pet.mood, 0.72)));
+    pet.scrap = Math.max(0, Math.floor(num(pet.scrap, 0)));
+    pet.boops = Math.max(0, Math.floor(num(pet.boops, 0)));
+    pet.tricks = Math.max(0, Math.floor(num(pet.tricks, 0)));
+    pet.feeds = Math.max(0, Math.floor(num(pet.feeds, 0)));
+    pet.bond = Math.min(100, Math.max(0, num(pet.bond, 0)));
+    pet.playBuffSec = Math.max(0, num(pet.playBuffSec, 0));
+    if (!state.v3UnlocksSeen || typeof state.v3UnlocksSeen !== 'object') state.v3UnlocksSeen = {};
+    if (typeof state.v3HwIdx !== 'number' || !Number.isFinite(state.v3HwIdx)) state.v3HwIdx = 0;
     let st = 0;
     for (let i = PET_STAGES.length - 1; i >= 0; i--) {
-      if (state.v3Pet.xp >= PET_STAGES[i].reqXp) { st = i; break; }
+      if (pet.xp >= PET_STAGES[i].reqXp) { st = i; break; }
     }
-    state.v3Pet.stage = st;
-    return state.v3Pet;
+    pet.stage = st;
+    return pet;
   }
 
   // ---------------------------------------------------------
@@ -96,6 +107,18 @@
       poly([[0,0],[1,0],[1,0.24],[0.30,0.24],[0.30,0.40],[0.86,0.40],[0.86,0.62],[0.30,0.62],[0.30,0.76],[1,0.76],[1,1],[0,1]]);
     } else if (ch === 'T') {
       poly([[0.35,0],[0.65,0],[0.65,0.74],[1,0.74],[1,1],[0,1],[0,0.74],[0.35,0.74]]);
+    } else if (ch === 'U') {
+      poly([[0,0],[0.30,0],[0.30,0.78],[0.70,0.78],[0.70,0],[1,0],[1,0.82],[0.82,1],[0.18,1],[0,0.82]]);
+    } else if (ch === 'G') {
+      poly([[0.18,0],[1,0],[1,0.26],[0.32,0.26],[0.32,0.74],[0.70,0.74],[0.70,0.62],[0.52,0.62],[0.52,0.40],[1,0.40],[1,1],[0.18,1],[0,0.82],[0,0.18]]);
+    } else if (ch === 'R') {
+      poly([[0,0],[0.30,0],[0.30,0.36],[0.52,0.36],[0.68,0],[1,0],[0.78,0.46],[1,0.62],[1,0.82],[0.80,1],[0,1]]);
+      hole([[0.30,0.62],[0.70,0.62],[0.70,0.78],[0.30,0.78]]);
+    } else if (ch === 'D') {
+      poly([[0,0],[0.80,0],[1,0.18],[1,0.82],[0.80,1],[0,1]]);
+      hole([[0.30,0.24],[0.70,0.24],[0.70,0.76],[0.30,0.76]]);
+    } else if (ch === 'S') {
+      poly([[0.16,0],[1,0],[1,0.24],[0.32,0.24],[0.32,0.40],[0.82,0.40],[1,0.54],[1,0.84],[0.82,1],[0,1],[0,0.76],[0.70,0.76],[0.70,0.60],[0.18,0.60],[0,0.46],[0,0.16]]);
     } else {
       return null;
     }
@@ -130,6 +153,8 @@
       cursorX += (ch === '/' ? letterW * 0.85 : letterW) + gap;
     }
     group.userData.totalWidth = cursorX - gap;
+    group.userData.letterH = letterH;
+    group.userData.depth = depth;
     return group;
   }
 
@@ -607,6 +632,10 @@
     stageRoot.add(linkGroup);
     const linkMat = new THREE.LineBasicMaterial({ color: 0xff1e38, transparent: true, opacity: 0.85 });
     const linkGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
+    // Reused scratch vectors so the tether update allocates nothing per frame.
+    const _linkP0 = new THREE.Vector3();
+    const _linkP1 = new THREE.Vector3();
+    const _linkP2 = new THREE.Vector3();
     const linkLine = new THREE.Line(linkGeo, linkMat);
     linkGroup.add(linkLine);
 
@@ -718,6 +747,29 @@
 
     petBodyGroup.add(petBody, petEarLPivot, petEarRPivot, petEyeL, petEyeR, petNose, petTailPivot);
 
+    // Paws, belly patch & whiskers (chunky cute finish)
+    const petPaws = [];
+    [[-0.14, 0.045, 0.20], [0.14, 0.045, 0.20], [-0.15, 0.045, -0.16], [0.15, 0.045, -0.16]].forEach((p) => {
+      const paw = petPart(new THREE.SphereGeometry(0.075, 8, 6));
+      paw.scale.set(1, 0.72, 1.25);
+      paw.position.set(p[0], p[1], p[2]);
+      petBodyGroup.add(paw);
+      petPaws.push(paw);
+    });
+    const petBelly = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), new THREE.MeshBasicMaterial({ color: 0xdfe7e2 }));
+    petBelly.scale.set(0.95, 0.58, 0.40);
+    petBelly.position.set(0, 0.15, 0.215);
+    petBodyGroup.add(petBelly);
+    const whiskerMat = new THREE.MeshBasicMaterial({ color: 0xf4f8ff });
+    [-1, 1].forEach((side) => {
+      [-0.04, 0.04].forEach((wy, wi) => {
+        const wk = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.012, 0.012), whiskerMat);
+        wk.position.set(side * 0.27, 0.235 + wy, 0.275);
+        wk.rotation.z = side * (wi === 0 ? 0.16 : -0.16);
+        petBodyGroup.add(wk);
+      });
+    });
+
     const petStage1 = new THREE.Group();
     const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.11), MAT.solidRed);
     visor.position.set(0, 0.31, 0.25);
@@ -749,6 +801,31 @@
     orbShard2.position.set(-0.47, 0.33, 0);
     petStage3.add(haloRing2, orbShard1, orbShard2);
     petBodyGroup.add(petStage3);
+
+    // Stage 4: Void Familiar — wireframe halo ring, energy wings and a red crown.
+    const petStage4 = new THREE.Group();
+    const voidMat = new THREE.MeshBasicMaterial({ color: 0xf4f6fa, wireframe: true });
+    const voidRing = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.018, 6, 24), voidMat);
+    voidRing.rotation.x = Math.PI / 2.4; voidRing.position.y = 0.34;
+    const voidWingMat = new THREE.MeshBasicMaterial({ color: 0xff1e38, wireframe: true });
+    const voidWingL = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.52, 4), voidWingMat);
+    voidWingL.position.set(-0.36, 0.45, -0.12); voidWingL.rotation.z = 1.05;
+    const voidWingR = voidWingL.clone();
+    voidWingR.position.x = 0.36; voidWingR.rotation.z = -1.05;
+    const voidCrown = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), MAT.solidRed);
+    voidCrown.position.set(0, 0.73, 0.02);
+    petStage4.add(voidRing, voidWingL, voidWingR, voidCrown);
+    petBodyGroup.add(petStage4);
+
+    // One-shot evolution shock ring.
+    const petEvolveRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.52, 0.03, 8, 24),
+      new THREE.MeshBasicMaterial({ color: 0x4dff9e, transparent: true, opacity: 0 })
+    );
+    petEvolveRing.rotation.x = Math.PI / 2;
+    petEvolveRing.position.y = 0.25;
+    petEvolveRing.visible = false;
+    petBodyGroup.add(petEvolveRing);
 
     const petSpark = makeAsciiBillboard(':3 +XP', 38, 220, 72, 1.05, 0.36);
     petSpark.position.set(0, 1.02, 0);
@@ -868,6 +945,8 @@
 
     const ROOM_ACCENTS = ['#ff1e38', '#4dff9e', '#38bdf8', '#facc15', '#c4b5fd'];
     let roomBreachAnim = 0;
+    let hackMode = false;
+    let roomHackOut = 0;
     function refreshBreakInRoom(nodeNum, hwName) {
       const idx = Math.max(0, nodeNum || 0);
       const accent = ROOM_ACCENTS[idx % ROOM_ACCENTS.length];
@@ -922,27 +1001,37 @@
       const vW = vH * camera.aspect;
       const hackW = Math.max(0.1, fgHackMesh.userData.totalWidth);
       const petW = Math.max(0.1, fgPetMesh.userData.totalWidth);
-      fgHackBaseScale = Math.min(1.0, Math.max(0.55, (vW - 0.20) / hackW));
-      fgPetBaseScale = Math.min(1.0, Math.max(0.65, (vW - 0.24) / petW));
+      const isNarrow = vW < 2.2;
+      // Narrow screens: keep the label stack compact on the left so the pet stays clear.
+      fgHackBaseScale = isNarrow
+        ? Math.min(1.0, Math.max(0.42, (vW * 0.56) / hackW))
+        : Math.min(1.0, Math.max(0.55, (vW - 0.20) / hackW));
+      fgPetBaseScale = isNarrow
+        ? Math.min(1.0, Math.max(0.50, (vW * 0.36) / petW))
+        : Math.min(1.0, Math.max(0.65, (vW - 0.24) / petW));
       const scaledHackW = hackW * fgHackBaseScale;
       const scaledPetW = petW * fgPetBaseScale;
-      const isNarrow = vW < 2.2;
-      const hackMargin = isNarrow ? Math.max(0.08, (vW - scaledHackW) * 0.5) : 0.14;
-      const petMargin = isNarrow ? Math.max(0.08, (vW - scaledPetW) * 0.5) : 0.14;
+      const hackMargin = isNarrow ? 0.10 : 0.14;
+      const petMargin = isNarrow ? 0.10 : 0.14;
       fgHackBaseZ = -dist;
       fgPetBaseZ = -dist;
       fgHackPivot.scale.setScalar(fgHackBaseScale);
       fgPetPivot.scale.setScalar(fgPetBaseScale);
       const upgW = Math.max(0.1, fgUpgradesMesh.userData.totalWidth);
-      fgUpgBaseScale = Math.min(0.92, Math.max(0.48, (vW - 0.34) / upgW));
+      fgUpgBaseScale = isNarrow
+        ? Math.min(0.92, Math.max(0.40, (vW * 0.56) / upgW))
+        : Math.min(0.92, Math.max(0.44, (vW - 0.44) / upgW));
       fgUpgBaseZ = -dist;
       fgUpgradesPivot.scale.setScalar(fgUpgBaseScale);
-      fgUpgradesPivot.position.set(0, vH * 0.34, fgUpgBaseZ);
+      const scaledUpgW = upgW * fgUpgBaseScale;
+      const upgMargin = isNarrow ? 0.10 : 0.14;
+      // Bottom-left stack: //HACK (big) -> //PET -> //UPGRADES (shop) above //PET.
       fgHackPivot.position.set(-vW * 0.5 + scaledHackW * 0.5 + hackMargin, -vH * 0.34, fgHackBaseZ);
-      fgPetPivot.position.set(-vW * 0.5 + scaledPetW * 0.5 + petMargin, -vH * 0.24, fgPetBaseZ);
+      fgPetPivot.position.set(-vW * 0.5 + scaledPetW * 0.5 + petMargin, -vH * 0.25, fgPetBaseZ);
+      fgUpgradesPivot.position.set(-vW * 0.5 + scaledUpgW * 0.5 + upgMargin, -vH * 0.185, fgUpgBaseZ);
     }
     positionFgWidgets();
-    window.addEventListener('resize', positionFgWidgets);
+    window.addEventListener('resize', () => { positionFgWidgets(); if (typeof syncFgHitboxes === 'function') syncFgHitboxes(); });
 
     // ---------------------------------------------------------
     // 5. LARGE PIXELATED TYPOGRAPHY + CHUNKY NAME-PLATED DIALOGUE BOX
@@ -1025,6 +1114,7 @@
     let streamQuipIdx = 0;
     let streamTimer = 0;
     let lastPhaseText = '';
+    let phaseLabelEl = null;
     let lastDurDiff = null;
 
     function pushStreamLine(text, kind) {
@@ -1069,6 +1159,105 @@
     fgUpgradesHit.setAttribute('aria-label', 'Open Upgrades');
     document.body.appendChild(fgUpgradesHit);
 
+    // Direct pet-body hit target (boops the 3D pet). Positioned from the projected pet rig.
+    const fgPetBodyHit = document.createElement('button');
+    fgPetBodyHit.id = 'pet-body-hit'; fgPetBodyHit.className = 'fg-hit-3d pet-body-hit'; fgPetBodyHit.type = 'button';
+    fgPetBodyHit.setAttribute('aria-label', 'Boop Pet');
+    document.body.appendChild(fgPetBodyHit);
+
+    // Project each 3D label's local bounds to screen pixels so the DOM hitboxes match the visible text.
+    // Scratch objects only: no per-frame allocations and one canvas rect read per sync.
+    const _hitVec = new THREE.Vector3();
+    const _hitCanvas = document.getElementById('gl-canvas');
+    const _hitBounds = { x: 0, y: 0, w: 1, h: 1 };
+    const _hitRect = { left: 0, top: 0, width: 0, height: 0 };
+    function readHitRect() {
+      if (_hitCanvas && _hitCanvas.getBoundingClientRect) {
+        const r = _hitCanvas.getBoundingClientRect();
+        _hitRect.left = r.left; _hitRect.top = r.top; _hitRect.width = r.width; _hitRect.height = r.height;
+      } else {
+        _hitRect.left = 0; _hitRect.top = 0; _hitRect.width = window.innerWidth; _hitRect.height = window.innerHeight;
+      }
+      return _hitRect;
+    }
+    function projectPivotRect(pivot, mesh, rect) {
+      const ud = mesh.userData || {};
+      const hw = (ud.totalWidth || 1) * 0.5;
+      const hh = (ud.letterH || 0.15) * 0.5;
+      const hd = (ud.depth || 0.1) * 0.5;
+      const m = pivot.matrixWorld;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (let xi = 0; xi < 2; xi++) {
+        for (let yi = 0; yi < 2; yi++) {
+          for (let zi = 0; zi < 2; zi++) {
+            _hitVec.set(xi ? hw : -hw, yi ? hh : -hh, zi ? hd : -hd).applyMatrix4(m).project(camera);
+            const px = rect.left + (_hitVec.x * 0.5 + 0.5) * rect.width;
+            const py = rect.top + (-_hitVec.y * 0.5 + 0.5) * rect.height;
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+          }
+        }
+      }
+      _hitBounds.x = minX; _hitBounds.y = minY;
+      _hitBounds.w = Math.max(1, maxX - minX); _hitBounds.h = Math.max(1, maxY - minY);
+      return _hitBounds;
+    }
+    function placeHitBox(el, x, y, w, h) {
+      if (!el) return;
+      const vw = window.innerWidth, vh = window.innerHeight;
+      w = Math.min(w, vw - 8);
+      h = Math.min(h, vh - 8);
+      x = Math.max(4, Math.min(vw - w - 4, x));
+      y = Math.max(4, Math.min(vh - h - 4, y));
+      if (el.style.display !== 'block') el.style.display = 'block';
+      if (el.style.pointerEvents !== 'auto') el.style.pointerEvents = 'auto';
+      el.style.left = x.toFixed(1) + 'px';
+      el.style.top = y.toFixed(1) + 'px';
+      el.style.width = w.toFixed(1) + 'px';
+      el.style.height = h.toFixed(1) + 'px';
+    }
+    function hideHitBox(el) {
+      if (!el) return;
+      if (el.style.display !== 'none') el.style.display = 'none';
+      if (el.style.pointerEvents !== 'none') el.style.pointerEvents = 'none';
+    }
+    function syncPivotHitbox(pivot, mesh, el, show, rect) {
+      if (!el) return;
+      if (!show || !pivot.visible || !fgHudGroup.visible) { hideHitBox(el); return; }
+      const r = projectPivotRect(pivot, mesh, rect);
+      const w = Math.max(44, r.w + 16);
+      const h = Math.max(40, r.h + 14);
+      placeHitBox(el, r.x - (w - r.w) * 0.5, r.y - (h - r.h) * 0.5, w, h);
+    }
+    function syncFgHitboxes() {
+      if (!fgHackHit) return;
+      camera.updateMatrixWorld(true);
+      const rect = readHitRect();
+      syncPivotHitbox(fgHackPivot, fgHackMesh, fgHackHit, true, rect);
+      syncPivotHitbox(fgPetPivot, fgPetMesh, fgPetHit, fgPetPivot.visible, rect);
+      syncPivotHitbox(fgUpgradesPivot, fgUpgradesMesh, fgUpgradesHit, fgUpgradesPivot.visible && !hackMode, rect);
+      // Pet-body hitbox: project the pet rig centre and a 0.62 world-space radius.
+      const showPetBody = petRig.visible && fgHudGroup.visible && !cutscene && !hackMode;
+      if (!showPetBody) { hideHitBox(fgPetBodyHit); }
+      else {
+        petRig.getWorldPosition(_hitVec);
+        const bx = _hitVec.x, by = _hitVec.y, bz = _hitVec.z;
+        _hitVec.project(camera);
+        const cx = rect.left + (_hitVec.x * 0.5 + 0.5) * rect.width;
+        const cy = rect.top + (-_hitVec.y * 0.5 + 0.5) * rect.height;
+        const ndcX = _hitVec.x, ndcY = _hitVec.y;
+        _hitVec.set(bx + 0.62, by, bz).project(camera);
+        const rx = Math.abs((_hitVec.x - ndcX) * 0.5 * rect.width);
+        _hitVec.set(bx, by + 0.62, bz).project(camera);
+        const ry = Math.abs((_hitVec.y - ndcY) * 0.5 * rect.height);
+        const w = Math.max(48, rx * 2);
+        const h = Math.max(48, ry * 2);
+        placeHitBox(fgPetBodyHit, cx - w * 0.5, cy - h * 0.5, w, h);
+      }
+    }
+
     const durStrip = document.createElement('div');
     durStrip.id = 'v4-dur-strip';
     durStrip.innerHTML =
@@ -1089,16 +1278,29 @@
 
     const petDrawer = document.createElement('div');
     petDrawer.id = 'pet-drawer';
+    petDrawer.setAttribute('role', 'dialog');
+    petDrawer.setAttribute('aria-label', 'Pet console');
     petDrawer.innerHTML =
-      '<div class="pet-hd"><span id="pet-title">//PET · BIT_RAT</span><button id="pet-close" class="pet-close" type="button">X</button></div>' +
-      '<div class="pet-hero"><div class="pet-ascii" id="pet-ascii"></div><div class="pet-meta"><div id="pet-hearts">♥♥♥♥♡</div><div id="pet-xp-line">STG 0 · 0/120</div><div id="pet-rate-line">+2.2 ♥/s · 1.5x</div></div></div>' +
+      '<div class="pet-hd"><span id="pet-title">//PET · BIT_RAT</span><span id="pet-pips" class="pet-pips"></span><button id="pet-close" class="pet-close" type="button" aria-label="Close pet console">X</button></div>' +
+      '<div class="pet-hero">' +
+        '<div class="pet-ascii" id="pet-ascii"></div>' +
+        '<div class="pet-meta">' +
+          '<div id="pet-hearts">♥♥♥♥♡</div>' +
+          '<div id="pet-xp-line">STG 0 · 0/120</div>' +
+          '<div id="pet-rate-line">+0.0 ♥/s · ◈0 SCRAP</div>' +
+          '<div id="pet-buff-line" class="pet-buff"></div>' +
+        '</div>' +
+      '</div>' +
       '<div class="pet-bar"><div class="pet-bar-fill" id="pet-xp-fill"></div></div>' +
       '<div class="pet-trick" id="pet-trick-line">SCAVENGE</div>' +
       '<div class="pet-actions">' +
       '  <button id="pet-feed-btn" class="pet-btn primary" type="button">FEED<br>SCRAP</button>' +
       '  <button id="pet-boop-btn" class="pet-btn" type="button">BOOP<br>:3</button>' +
       '  <button id="pet-trick-btn" class="pet-btn trick" type="button">TRICK<br>★</button>' +
-      '</div>';
+      '  <button id="pet-play-btn" class="pet-btn play" type="button">PLAY<br>FETCH</button>' +
+      '</div>' +
+      '<div class="pet-stages" id="pet-stages"></div>' +
+      '<div class="pet-stats" id="pet-stats"></div>';
     document.body.appendChild(petDrawer);
 
     const unlockBlack = document.createElement('div');
@@ -1114,6 +1316,9 @@
     document.body.appendChild(cutDialog);
 
     let petBoopTimer = 0;
+    let petBoopCooldown = 0;
+    let petPlayCooldown = 0;
+    let petEvolveFx = 0;
 
     // Expressive Hacking Sparks (<3, *, :3, 0x) + ^3^ -> phew;; state machine!
     const SPARK_GLYPHS = ['<3', '*', ':3', '<3', '0x', '♥'];
@@ -1166,40 +1371,71 @@
 
     let petScavengeTimer = 0;
     let petScrapFrac = 0;
+    let petScrapTimer = 4;
+    let petDrawerUiTimer = 0;
+
+    function isPetUnlocked() {
+      return Boolean((state.v3UnlocksSeen && state.v3UnlocksSeen.pet) || state.chestsOpened >= UNLOCK_DEFS[0].atCracks);
+    }
 
     function syncPetVisualStage() {
       const pet = ensurePetState(state);
-      const petUnlocked   = Boolean(state.v3UnlocksSeen.pet   || state.chestsOpened >= UNLOCK_DEFS[0].atCracks);
+      const petUnlocked   = isPetUnlocked();
       const gearUnlocked  = Boolean(state.v3UnlocksSeen.gear  || state.chestsOpened >= UNLOCK_DEFS[1].atCracks);
       const dailyUnlocked = Boolean(state.v3UnlocksSeen.daily || state.chestsOpened >= UNLOCK_DEFS[2].atCracks);
 
-      petRig.visible = petUnlocked;
+      petRig.visible = petUnlocked && !cutscene;
       petStage1.visible = pet.stage >= 1;
       petStage2.visible = pet.stage >= 2;
       petStage3.visible = pet.stage >= 3;
-      fgPetPivot.visible = petUnlocked;
-      fgPetHit.style.display = petUnlocked ? 'block' : 'none';
+      petStage4.visible = pet.stage >= 4;
+      fgPetPivot.visible = petUnlocked && !hackMode && !cutscene;
+      fgUpgradesPivot.visible = !hackMode;
       swipeLeftCue.classList.toggle('hidden', !gearUnlocked);
       swipeRightCue.classList.toggle('hidden', !dailyUnlocked);
+      if (fgHackHit) syncFgHitboxes();
     }
 
     function getActiveRngBonuses() {
       const hw = HW_TARGETS[activeHwIdx] || HW_TARGETS[0];
       const pet = ensurePetState(state);
-      const petUnlocked = Boolean(state.v3UnlocksSeen.pet || state.chestsOpened >= UNLOCK_DEFS[0].atCracks);
+      const petUnlocked = isPetUnlocked();
+      const stInfo = PET_STAGES[pet.stage] || PET_STAGES[0];
       const b = hw.bonus || {};
       let luck = b.rare || b.all || 1.0;
       let shards = b.shards || b.all || 1.0;
       let fever = b.fever || b.all || 1.0;
       let petXp = b.petXp || b.all || 1.0;
+      let extraTagChance = 0;
+      let heartRate = 0;
+      const moodMult = 1.0 + pet.mood * 1.5;
       if (petUnlocked) {
         const moodScale = 0.75 + pet.mood * 0.5;
-        if (pet.stage >= 3) { shards *= (1 + 0.35 * moodScale); luck *= (1 + 0.25 * moodScale); fever *= 1.20; }
-        else if (pet.stage >= 2) { luck *= (1 + 0.18 * moodScale); fever *= 1.20; }
-        else if (pet.stage >= 1) { luck *= (1 + 0.08 * moodScale); }
-        else { shards *= (1 + 0.05 * moodScale); }
+        const bondMult = 1 + (pet.bond || 0) * 0.0008;
+        const playMult = pet.playBuffSec > 0 ? 1.12 : 1.0;
+        heartRate = stInfo.rate * moodMult * (pet.stage >= 3 ? 1.35 : 1) * (pet.stage >= 4 ? 1.25 : 1);
+        if (pet.stage >= 4) {
+          luck *= (1 + 0.40 * moodScale);
+          shards *= (1 + 0.35 * moodScale);
+          fever *= 1.25;
+          petXp *= 1.35;
+          extraTagChance = 0.12;
+        } else if (pet.stage >= 3) {
+          luck *= (1 + 0.25 * moodScale);
+          shards *= (1 + 0.35 * moodScale);
+          fever *= 1.20;
+          petXp *= 1.25;
+        } else if (pet.stage >= 2) {
+          luck *= (1 + 0.18 * moodScale);
+          fever *= 1.20;
+        } else if (pet.stage >= 1) {
+          luck *= (1 + 0.08 * moodScale);
+        } else {
+          shards *= (1 + 0.05 * moodScale);
+        }
+        luck *= bondMult * playMult;
       }
-      return { luck, shards, fever, petXp };
+      return { luck, shards, fever, petXp, extraTagChance, heartRate, petUnlocked };
     }
 
     function updateRngStrip() {
@@ -1220,78 +1456,216 @@
     ];
     let petTrickCooldown = 0;
 
+    function getFeedCost(pet) { return 3 + (pet.stage || 0) * 2; }
+    function getScrapInterval(pet) {
+      const moodFactor = 0.55 + pet.mood * 0.6;
+      return Math.max(2.2, (8.0 - pet.stage * 1.1) / Math.max(0.5, moodFactor));
+    }
+    function setPetSparkText(txt) {
+      if (!petSpark || !petSpark.material || !petSpark.material.userData) return;
+      const ud = petSpark.material.userData;
+      ud.text = txt;
+      if (!ud.ctx || !ud.canvas || !ud.tex) return;
+      const cs = getComputedStyle(document.documentElement);
+      const accent = (cs.getPropertyValue('--accent') || '#f4f6fa').trim() || '#f4f6fa';
+      const signal = (cs.getPropertyValue('--signal') || '#a1a8b8').trim() || '#a1a8b8';
+      ud.ctx.clearRect(0, 0, ud.canvas.width, ud.canvas.height);
+      ud.ctx.imageSmoothingEnabled = false;
+      ud.ctx.font = '900 ' + (ud.fontSize || 38) + 'px "Press Start 2P", "Courier New", monospace';
+      ud.ctx.textAlign = 'center';
+      ud.ctx.textBaseline = 'middle';
+      ud.ctx.fillStyle = signal;
+      ud.ctx.fillText(txt, ud.canvas.width / 2 + 4, ud.canvas.height / 2 + 4);
+      ud.ctx.fillStyle = accent;
+      ud.ctx.fillText(txt, ud.canvas.width / 2, ud.canvas.height / 2);
+      ud.tex.needsUpdate = true;
+    }
+    function triggerPetEvolution() {
+      const pet = ensurePetState(state);
+      petEvolveFx = 1.0;
+      petBoopTimer = 1.9;
+      petSpark.visible = true;
+      setPetSparkText('EVOLVED!');
+      setHackExpression('CELEBRATE', 1.35);
+      pushStreamLine('★ PET EVOLVED -> ' + PET_STAGES[pet.stage].name + '!! <3', 'ok');
+      syncPetVisualStage();
+    }
+    function awardPetXp(amount) {
+      if (!isPetUnlocked()) return false;
+      const pet = ensurePetState(state);
+      const gain = Math.max(0, Math.round(Number(amount) || 0));
+      if (!gain) return false;
+      const prevStage = pet.stage;
+      pet.xp += gain;
+      ensurePetState(state);
+      if (pet.stage > prevStage) triggerPetEvolution();
+      if (petDrawer.classList.contains('open')) renderPetDrawer();
+      updateRngStrip();
+      return true;
+    }
+
     function renderPetDrawer() {
       const pet = ensurePetState(state);
       const stInfo = PET_STAGES[pet.stage] || PET_STAGES[0];
       const nextInfo = PET_STAGES[pet.stage + 1];
-      const moodMult = (1.0 + pet.mood * 1.5);
-      const rate = (stInfo.rate * moodMult).toFixed(1);
+      const rate = Math.max(0, getActiveRngBonuses().heartRate || 0).toFixed(1);
       const filledH = Math.max(1, Math.min(5, Math.round(pet.mood * 5)));
       document.getElementById('pet-hearts').textContent = '♥'.repeat(filledH) + '♡'.repeat(5 - filledH);
       document.getElementById('pet-title').textContent = '//PET · ' + stInfo.name;
       document.getElementById('pet-ascii').textContent = stInfo.ascii;
+      const pips = document.getElementById('pet-pips');
+      if (pips) pips.textContent = PET_STAGES.map((s, i) => (i <= pet.stage ? '●' : '○')).join('');
       if (nextInfo) {
-        const pct = Math.min(100, Math.round(((pet.xp - stInfo.reqXp) / Math.max(1, nextInfo.reqXp - stInfo.reqXp)) * 100));
-        document.getElementById('pet-xp-line').textContent = 'STG ' + pet.stage + ' · ' + Math.floor(pet.xp) + '/' + nextInfo.reqXp + ' XP';
+        const pct = Math.min(100, Math.max(0, Math.round(((pet.xp - stInfo.reqXp) / Math.max(1, nextInfo.reqXp - stInfo.reqXp)) * 100)));
+        document.getElementById('pet-xp-line').textContent = 'STG ' + pet.stage + '/' + (PET_STAGES.length - 1) + ' · ' + Math.floor(pet.xp) + '/' + nextInfo.reqXp + ' XP';
         document.getElementById('pet-xp-fill').style.width = pct + '%';
       } else {
-        document.getElementById('pet-xp-line').textContent = 'MAX STG 3 · ' + Math.floor(pet.xp) + ' XP';
+        document.getElementById('pet-xp-line').textContent = 'MAX STG ' + pet.stage + ' · ' + Math.floor(pet.xp) + ' XP';
         document.getElementById('pet-xp-fill').style.width = '100%';
       }
-      document.getElementById('pet-rate-line').innerHTML = '<b>+' + rate + ' ♥/s</b> · ' + moodMult.toFixed(1) + 'x';
-      const nextPreview = nextInfo ? (' | NEXT: ' + nextInfo.name) : ' | MAX EVOLVED';
+      document.getElementById('pet-rate-line').innerHTML = '<b>+' + rate + ' ♥/s</b> · ◈' + pet.scrap + ' SCRAP';
+      const buffEl = document.getElementById('pet-buff-line');
+      if (buffEl) {
+        const parts = ['<span class="bond">BOND ' + Math.round(pet.bond) + '%</span>'];
+        if (pet.stage >= 1) parts.push('<span>+1 SCRAP / CHEST</span>');
+        if (pet.playBuffSec > 0) parts.push('<span class="play">PLAYFUL +12% LUCK ' + Math.ceil(pet.playBuffSec) + 's</span>');
+        buffEl.innerHTML = parts.join(' · ');
+      }
+      const nextPreview = nextInfo ? (' | NEXT: ' + nextInfo.name + ' @' + nextInfo.reqXp + ' XP') : ' | MAX EVOLVED';
       document.getElementById('pet-trick-line').textContent = '> ' + stInfo.trick + nextPreview;
+      const feedBtn = document.getElementById('pet-feed-btn');
+      const cost = getFeedCost(pet);
+      const canFeed = pet.scrap >= cost;
+      if (feedBtn) {
+        feedBtn.disabled = !canFeed;
+        feedBtn.innerHTML = 'FEED<br>' + (canFeed ? ('◈' + cost + ' SCRAP') : ('NEED ◈' + cost));
+      }
+      const boopBtn = document.getElementById('pet-boop-btn');
+      if (boopBtn) {
+        boopBtn.disabled = petBoopCooldown > 0;
+        boopBtn.innerHTML = petBoopCooldown > 0 ? ('BOOP<br>' + Math.max(1, Math.ceil(petBoopCooldown)) + 's') : 'BOOP<br>:3';
+      }
       const tBtn = document.getElementById('pet-trick-btn');
-      if (tBtn) tBtn.innerHTML = petTrickCooldown > 0 ? ('WAIT<br>' + Math.ceil(petTrickCooldown) + 's') : 'TRICK<br>★';
+      if (tBtn) {
+        tBtn.disabled = petTrickCooldown > 0;
+        tBtn.innerHTML = petTrickCooldown > 0 ? ('TRICK<br>' + Math.ceil(petTrickCooldown) + 's') : 'TRICK<br>★';
+      }
+      const playBtn = document.getElementById('pet-play-btn');
+      if (playBtn) {
+        const canPlay = petPlayCooldown <= 0 && pet.scrap >= 1;
+        playBtn.disabled = !canPlay;
+        playBtn.innerHTML = petPlayCooldown > 0 ? ('PLAY<br>' + Math.ceil(petPlayCooldown) + 's') : (pet.scrap < 1 ? 'PLAY<br>NEED ◈1' : 'PLAY<br>FETCH ◈1');
+      }
+      const stagesEl = document.getElementById('pet-stages');
+      if (stagesEl) {
+        const prevScroll = stagesEl.scrollTop;
+        stagesEl.innerHTML = PET_STAGES.map((s) => {
+          const on = pet.stage >= s.stage;
+          return '<div class="pet-perk' + (on ? ' on' : '') + '"><b>' + (on ? '● ' : '○ ') + s.name + '</b><span>' + s.trick + '</span></div>';
+        }).join('');
+        stagesEl.scrollTop = prevScroll;
+      }
+      const statsEl = document.getElementById('pet-stats');
+      if (statsEl) {
+        statsEl.textContent = 'BOOPS ' + pet.boops + ' · TRICKS ' + pet.tricks + ' · FEASTS ' + pet.feeds + ' · BOND ' + Math.round(pet.bond) + '%';
+      }
     }
 
     function trickPet() {
-      if (petTrickCooldown > 0) return;
+      if (petTrickCooldown > 0 || !isPetUnlocked()) return;
       const pet = ensurePetState(state);
       const prevStage = pet.stage;
-      const burst = 12 + pet.stage * 18;
+      const moodMult = 1.0 + pet.mood * 1.5;
+      const burst = Math.round((12 + pet.stage * 18) * moodMult);
       state.essence = (state.essence || 0) + burst;
-      pet.xp += 14;
+      pet.xp += 12 + pet.stage * 4;
       pet.mood = Math.min(1.0, pet.mood + 0.18);
+      pet.tricks += 1;
+      pet.bond = Math.min(100, pet.bond + 2);
       petTrickCooldown = 8.0;
       petBoopTimer = 1.65;
       petSpark.visible = true;
-      ensurePetState(state);
+      setPetSparkText('+' + burst + ' <3');
       setHackExpression('PET_WAVE', 1.45);
-      if (pet.stage > prevStage) {
-        pushStreamLine('★ PET EVOLVED -> ' + PET_STAGES[pet.stage].name + '!! <3', 'ok');
-      } else {
-        pushStreamLine(PET_CHIRPS[Math.floor(Math.random() * PET_CHIRPS.length)] + ' (+♥' + burst + ')', 'ok');
-      }
+      ensurePetState(state);
+      if (pet.stage > prevStage) triggerPetEvolution();
+      else pushStreamLine(PET_CHIRPS[Math.floor(Math.random() * PET_CHIRPS.length)] + ' (+♥' + burst + ')', 'ok');
       syncPetVisualStage(); renderPetDrawer(); updateRngStrip();
       if (syncHUD) syncHUD();
       if (saveState) saveState();
     }
 
     function boopPet() {
+      if (petBoopCooldown > 0 || !isPetUnlocked()) return;
       const pet = ensurePetState(state);
-      pet.mood = Math.min(1.0, pet.mood + 0.16);
+      const prevStage = pet.stage;
+      pet.mood = Math.min(1.0, pet.mood + 0.12);
       pet.xp += 6;
+      pet.boops += 1;
+      pet.bond = Math.min(100, pet.bond + 1);
+      petBoopCooldown = 0.8;
       petBoopTimer = 1.25;
       petSpark.visible = true;
-      setHackExpression('PET_WAVE', 1.35);
+      setPetSparkText(':3 +6 XP');
+      setHackExpression('PET_WAVE', 1.25);
       pushStreamLine('aww good little daemon~ *boop* :3', 'ok');
-      ensurePetState(state); syncPetVisualStage(); renderPetDrawer();
+      ensurePetState(state);
+      if (pet.stage > prevStage) triggerPetEvolution();
+      syncPetVisualStage(); renderPetDrawer();
       if (syncHUD) syncHUD();
       if (saveState) saveState();
     }
 
     function feedPet() {
+      if (!isPetUnlocked()) return;
       const pet = ensurePetState(state);
-      const cost = 5 + pet.stage * 12;
-      if ((state.essence || 0) >= cost) state.essence -= cost;
-      pet.xp += 28;
-      pet.mood = Math.min(1.0, pet.mood + 0.25);
+      const cost = getFeedCost(pet);
+      if (pet.scrap < cost) {
+        pushStreamLine('pet needs ◈' + cost + ' scrap — let it scavenge or crack chests!', '');
+        if (petDrawer.classList.contains('open')) renderPetDrawer();
+        return;
+      }
+      const prevStage = pet.stage;
+      pet.scrap -= cost;
+      pet.xp += 24 + pet.stage * 8;
+      pet.mood = Math.min(1.0, pet.mood + 0.24);
+      pet.feeds += 1;
+      pet.bond = Math.min(100, pet.bond + 3);
       petBoopTimer = 1.4;
       petSpark.visible = true;
+      setPetSparkText('NOM +XP');
       setHackExpression('PET_WAVE', 1.45);
       pushStreamLine('here you go cutie, fresh scrap~ <3', 'ok');
-      ensurePetState(state); syncPetVisualStage(); renderPetDrawer();
+      ensurePetState(state);
+      if (pet.stage > prevStage) triggerPetEvolution();
+      syncPetVisualStage(); renderPetDrawer(); updateRngStrip();
+      if (syncHUD) syncHUD();
+      if (saveState) saveState();
+    }
+
+    function playPet() {
+      if (petPlayCooldown > 0 || !isPetUnlocked()) return;
+      const pet = ensurePetState(state);
+      if (pet.scrap < 1) {
+        pushStreamLine('pet wants 1 scrap to play fetch!', '');
+        if (petDrawer.classList.contains('open')) renderPetDrawer();
+        return;
+      }
+      const prevStage = pet.stage;
+      pet.scrap -= 1;
+      pet.xp += 16 + pet.stage * 4;
+      pet.mood = Math.min(1.0, pet.mood + 0.2);
+      pet.bond = Math.min(100, pet.bond + 3);
+      pet.playBuffSec = 30;
+      petPlayCooldown = 15.0;
+      petBoopTimer = 1.7;
+      petSpark.visible = true;
+      setPetSparkText('FETCH!');
+      setHackExpression('PET_WAVE', 1.5);
+      pushStreamLine('fetch protocol engaged! +12% LUCK for 30s :3', 'ok');
+      ensurePetState(state);
+      if (pet.stage > prevStage) triggerPetEvolution();
+      syncPetVisualStage(); renderPetDrawer(); updateRngStrip();
       if (syncHUD) syncHUD();
       if (saveState) saveState();
     }
@@ -1327,7 +1701,15 @@
     fgPetHit.addEventListener('click', () => {
       petPunch = 1.0;
       const open = petDrawer.classList.toggle('open');
-      if (open) renderPetDrawer();
+      if (open) {
+        const dc = document.getElementById('drawer-close');
+        if (dc) dc.click();
+        renderPetDrawer();
+      }
+    });
+    fgPetBodyHit.addEventListener('click', () => {
+      petPunch = 1.0;
+      boopPet();
     });
     durStrip.querySelectorAll('[data-v4diff]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1341,6 +1723,7 @@
     document.getElementById('pet-boop-btn').addEventListener('click', boopPet);
     document.getElementById('pet-feed-btn').addEventListener('click', feedPet);
     document.getElementById('pet-trick-btn').addEventListener('click', trickPet);
+    document.getElementById('pet-play-btn').addEventListener('click', playPet);
 
     // Multiplatform Desktop / Keyboard Controls (Web, Steam/Electron, Chromebook, Play Games on PC)
     window.addEventListener('keydown', (e) => {
@@ -1367,7 +1750,7 @@
         swipeLeftCue.click();
       } else if (k === 'd' && !swipeRightCue.classList.contains('hidden')) {
         swipeRightCue.click();
-      } else if (k === '1' || k === '2' || k === '3') {
+      } else if ((k === '1' || k === '2' || k === '3') && !hackMode) {
         const idx = parseInt(k, 10) - 1;
         const btns = durStrip.querySelectorAll('.v4-dur');
         if (btns[idx]) btns[idx].click();
@@ -1407,6 +1790,7 @@
         mentorGroup.visible = true;
         // CLEAN STAGE: hide active hardware target (camera/pi/etc.), data-beam, and foreground HUD during cutscene!
         chestRig.visible = false;
+        petRig.visible = false;
         fgHudGroup.visible = false;
         linkGroup.visible = false;
         document.body.classList.add('cutscene-active');
@@ -1454,7 +1838,8 @@
 
       // Unified transparent > terminal stream above her head (auto-expires lines after 6.5s)
       const nowMs = performance.now();
-      const phEl = document.getElementById('phase-label');
+      if (!phaseLabelEl || !phaseLabelEl.isConnected) phaseLabelEl = document.getElementById('phase-label');
+      const phEl = phaseLabelEl;
       if (phEl) {
         const phTxt = (phEl.textContent || '').trim();
         if (phTxt && phTxt !== lastPhaseText) {
@@ -1565,12 +1950,16 @@
         }
       }
 
-      if (roomBreachAnim > 0) {
-        roomBreachAnim = Math.max(0, roomBreachAnim - dt * 2.4);
-        breakInRoomGroup.position.z = 0.15 - roomBreachAnim * 1.4;
-      } else {
-        breakInRoomGroup.position.z = 0.15;
+      if (roomBreachAnim > 0) roomBreachAnim = Math.max(0, roomBreachAnim - dt * 2.4);
+      const roomTarget = hackMode ? 1 : 0;
+      if (roomHackOut !== roomTarget) {
+        const roomDir = roomTarget > roomHackOut ? 1 : -1;
+        roomHackOut = Math.max(0, Math.min(1, roomHackOut + roomDir * dt * 3.4));
       }
+      breakInRoomGroup.visible = roomHackOut < 0.985;
+      const roomEase = roomHackOut * roomHackOut;
+      breakInRoomGroup.position.z = 0.15 - roomBreachAnim * 1.4 - roomEase * 12.0;
+      breakInRoomGroup.position.y = -1.66 - roomEase * 3.4;
       for (let li = 0; li < roomRackLeds.length; li++) {
         const led = roomRackLeds[li];
         const on = Math.sin(t * (systemEmptyHighlight ? 14.0 : 4.2) + led.userData.phase) > -0.15;
@@ -1628,10 +2017,17 @@
       }
 
       if (linkGroup.visible) {
-        const p0 = new THREE.Vector3(dollRig.position.x + 0.36, dollRig.position.y + 0.92, dollRig.position.z + 0.12);
-        const p2 = new THREE.Vector3(chestRig.position.x - 0.10, chestRig.position.y + 0.62, chestRig.position.z + 0.05);
-        const p1 = new THREE.Vector3((p0.x + p2.x) * 0.5, Math.max(p0.y, p2.y) + 0.38 + Math.sin(t * 3.2) * 0.05, (p0.z + p2.z) * 0.5 + 0.12);
-        linkGeo.setFromPoints([p0, p1, p2]);
+        const p0 = _linkP0.set(dollRig.position.x + 0.36, dollRig.position.y + 0.92, dollRig.position.z + 0.12);
+        const p2 = _linkP2.set(chestRig.position.x - 0.10, chestRig.position.y + 0.62, chestRig.position.z + 0.05);
+        const p1 = _linkP1.set((p0.x + p2.x) * 0.5, Math.max(p0.y, p2.y) + 0.38 + Math.sin(t * 3.2) * 0.05, (p0.z + p2.z) * 0.5 + 0.12);
+        const linkPos = linkGeo.getAttribute('position');
+        if (linkPos) {
+          linkPos.setXYZ(0, p0.x, p0.y, p0.z);
+          linkPos.setXYZ(1, p1.x, p1.y, p1.z);
+          linkPos.setXYZ(2, p2.x, p2.y, p2.z);
+          linkPos.needsUpdate = true;
+          linkGeo.computeBoundingSphere();
+        }
         packets.forEach((pk) => {
           const u = (t * 0.65 + pk.phase) % 1;
           const inv = 1 - u;
@@ -1667,41 +2063,87 @@
         fgPetPivot.scale.setScalar(fgPetBaseScale * (1.0 + petHover * 0.045 - pEase * 0.095));
         fgPetPivot.position.z = fgPetBaseZ - pEase * 0.14 + petHover * 0.05;
       }
+      syncFgHitboxes();
 
       if (petTrickCooldown > 0) petTrickCooldown = Math.max(0, petTrickCooldown - dt);
+      if (petBoopCooldown > 0) petBoopCooldown = Math.max(0, petBoopCooldown - dt);
+      if (petPlayCooldown > 0) petPlayCooldown = Math.max(0, petPlayCooldown - dt);
+      if (pet.playBuffSec > 0) {
+        pet.playBuffSec = Math.max(0, pet.playBuffSec - dt);
+        if (pet.playBuffSec <= 0) { pushStreamLine('playful buff faded — pet wants to play again!', ''); updateRngStrip(); }
+      }
+      if (petEvolveFx > 0) {
+        petEvolveFx = Math.max(0, petEvolveFx - dt * 1.4);
+        const ef = petEvolveFx;
+        petEvolveRing.visible = ef > 0;
+        petEvolveRing.scale.setScalar(1 + (1 - ef) * 2.6);
+        petEvolveRing.material.opacity = ef * 0.9;
+        petEvolveRing.rotation.z += dt * 4.0;
+      } else if (petEvolveRing.visible) {
+        petEvolveRing.visible = false;
+      }
       if (petRig.visible && !cutscene) {
         petTimeUniform.value = t;
         petScavengeTimer += dt;
-        const moodMult = 1.0 + pet.mood * 1.5;
-        const stInfo = PET_STAGES[pet.stage] || PET_STAGES[0];
+        const petInfo = ensurePetState(state);
+        const stInfo = PET_STAGES[petInfo.stage] || PET_STAGES[0];
         if (petScavengeTimer >= 1.0) {
           petScavengeTimer -= 1.0;
-          petScrapFrac += stInfo.rate * moodMult;
+          const heartRate = Math.max(0, getActiveRngBonuses().heartRate || 0);
+          petScrapFrac += heartRate;
           if (petScrapFrac >= 1) { const whole = Math.floor(petScrapFrac); petScrapFrac -= whole; state.essence = (state.essence || 0) + whole; }
-          pet.mood = Math.max(0.25, pet.mood - 0.008);
+          petScrapTimer -= 1;
+          if (petScrapTimer <= 0) {
+            petScrapTimer = getScrapInterval(petInfo);
+            petInfo.scrap += 1;
+            if (petDrawer.classList.contains('open')) renderPetDrawer();
+          }
+          petInfo.mood = Math.max(0.2, petInfo.mood - 0.004);
           updateRngStrip();
           if (syncHUD) syncHUD();
-          if (petDrawer.classList.contains('open')) renderPetDrawer();
         }
-        const hopFreq = petBoopTimer > 0 ? 12.5 : 4.2;
-        const hopAmp  = petBoopTimer > 0 ? 0.26 : 0.075;
+        if (petDrawer.classList.contains('open')) {
+          petDrawerUiTimer += dt;
+          if (petDrawerUiTimer >= 0.25) {
+            petDrawerUiTimer = 0;
+            renderPetDrawer();
+          }
+        } else {
+          petDrawerUiTimer = 0;
+        }
+        const hopFreq = petBoopTimer > 0 ? 12.5 : (3.8 + petInfo.mood * 1.6);
+        const hopAmp  = petBoopTimer > 0 ? 0.26 : (0.045 + petInfo.mood * 0.045);
         const hopVal  = Math.abs(Math.sin(t * hopFreq));
         petBodyGroup.position.y = hopVal * hopAmp;
         // Cute squash-and-stretch + ear wiggle + tail wag!
         petBodyGroup.scale.set(1.0 + (1 - hopVal) * 0.05, 0.96 + hopVal * 0.08, 1.0 + (1 - hopVal) * 0.05);
         petEarLPivot.rotation.z =  0.28 + Math.sin(t * (petBoopTimer > 0 ? 16 : 3.6)) * (petBoopTimer > 0 ? 0.22 : 0.07);
         petEarRPivot.rotation.z = -0.28 - Math.sin(t * (petBoopTimer > 0 ? 16 : 3.6) + 0.6) * (petBoopTimer > 0 ? 0.22 : 0.07);
-        petTailPivot.rotation.z = Math.sin(t * (petBoopTimer > 0 ? 18 : 6.2)) * (petBoopTimer > 0 ? 0.55 : 0.28);
-        const eyeScaleY = (Math.sin(t * 0.9) > 0.97 && petBoopTimer <= 0) ? 0.15 : 1.0;
+        petTailPivot.rotation.z = Math.sin(t * (petBoopTimer > 0 ? 18 : 4.5 + petInfo.mood * 3.0)) * (petBoopTimer > 0 ? 0.55 : 0.28);
+        const sleepy = petInfo.mood < 0.32;
+        const eyeScaleY = ((Math.sin(t * 0.9) > 0.97 && petBoopTimer <= 0) ? 0.15 : (sleepy && petBoopTimer <= 0 ? 0.45 : 1.0));
         petEyeL.scale.y = eyeScaleY;
         petEyeR.scale.y = eyeScaleY;
-        if (pet.stage >= 2) {
+        petEyeMat.color.set(petInfo.playBuffSec > 0 ? 0x4dff9e : 0xf4f8ff);
+        if (petInfo.stage >= 2) {
           petBodyGroup.position.y += 0.18 + Math.sin(t * 2.5) * 0.05;
           haloRing.rotation.z += dt * 1.8;
         }
-        if (pet.stage >= 3) {
+        if (petInfo.stage >= 3) {
           haloRing2.rotation.z -= dt * 2.2;
           petStage3.rotation.y += dt * 1.4;
+        }
+        if (petInfo.stage >= 4) {
+          voidRing.rotation.z += dt * 1.6;
+          petStage4.rotation.y += dt * 1.1;
+          voidWingL.rotation.z = 1.05 + Math.sin(t * 4.2) * 0.16;
+          voidWingR.rotation.z = -1.05 - Math.sin(t * 4.2) * 0.16;
+        }
+        if (hackMode) {
+          petBodyGroup.position.y += 0.42 + Math.sin(t * 2.8) * 0.07;
+          petRig.rotation.y = -0.18;
+        } else {
+          petRig.rotation.y = -0.52;
         }
         if (petBoopTimer > 0) {
           petBoopTimer -= dt;
@@ -1747,9 +2189,10 @@
           chestRig.visible = true;
           fgHudGroup.visible = true;
           linkGroup.visible = true;
+          cutscene = null;
+          syncPetVisualStage();
           cutDialog.classList.remove('open');
           document.body.classList.remove('cutscene-active');
-          cutscene = null;
         }
       }
     }
@@ -1758,15 +2201,19 @@
       const hw = HW_TARGETS[activeHwIdx];
       const pet = ensurePetState(state);
       const prevStage = pet.stage;
-      pet.xp += hw.bonus.petXp ? 15 : 9;
-      ensurePetState(state);
+      if (isPetUnlocked()) {
+        const b = getActiveRngBonuses();
+        pet.xp += Math.round((hw.bonus.petXp ? 15 : 9) * (b.petXp || 1) * (0.75 + pet.mood * 0.5));
+        ensurePetState(state);
+      }
       setHackExpression('CELEBRATE', 1.15);
       if (info && (info.isCrit || info.isPity || info.isNewBest || info.mut)) {
         const tag = info.isPity ? 'FATE×8 HIT!' : (info.isCrit ? 'CRIT ×2!' : (info.mut ? info.mut.name + '!' : 'NEW BEST!'));
         pushStreamLine('★ ' + tag + ' ' + (info.best ? info.best.name : hw.code) + ' <3', 'ok');
       }
       pushStreamLine(CRACK_SWEET_LINES[hw.id] || ('phew;; cracked ' + hw.code + ' (' + hw.bias + ')'), 'ok');
-      if (pet.stage > prevStage) pushStreamLine('★ PET EVOLVED -> ' + PET_STAGES[pet.stage].name + '!!', 'ok');
+      if (pet.stage > prevStage) triggerPetEvolution();
+      else if (isPetUnlocked() && petDrawer.classList.contains('open')) renderPetDrawer();
       // Keep same hardware device at current camp node until player hacks to the next node!
       syncPetVisualStage();
       updateRngStrip();
@@ -1795,7 +2242,34 @@
         fgHackHit.setAttribute('data-empty-badge', systemEmptyHighlight ? 'EMPTY -> //HACK NEXT ROOM' : '');
       },
       selectHardwareTarget, syncPetVisualStage,
-      renderPetDrawer, boopPet, feedPet, startUnlockSequence,
+      renderPetDrawer, boopPet, feedPet, trickPet, playPet, awardPetXp, startUnlockSequence,
+      setHackMode: (active) => {
+        hackMode = Boolean(active);
+        if (hackMode) {
+          if (petDrawer.classList.contains('open')) petDrawer.classList.remove('open');
+        }
+        fgPetPivot.visible = !hackMode && isPetUnlocked();
+        fgUpgradesPivot.visible = !hackMode;
+        syncFgHitboxes();
+      },
+      onChestOpened: () => {
+        if (!isPetUnlocked()) return;
+        const pet = ensurePetState(state);
+        if (pet.stage >= 1) pet.scrap += 1;
+        awardPetXp(3 + Math.floor(pet.stage / 2));
+        updateRngStrip();
+      },
+      onHackCleared: () => {
+        if (!isPetUnlocked()) return;
+        const pet = ensurePetState(state);
+        pet.scrap += 2;
+        pet.mood = Math.min(1, pet.mood + 0.08);
+        if (petDrawer.classList.contains('open')) renderPetDrawer();
+        updateRngStrip();
+      },
+      closePetDrawer: () => petDrawer.classList.remove('open'),
+      getPetState: () => ensurePetState(state),
+      syncFgHitboxes,
       setCutsceneProgress: (p) => {
         startUnlockSequence(UNLOCK_DEFS[0], true);
         cutscene.t = p * cutscene.dur;
@@ -1809,9 +2283,14 @@
       },
       openPetDrawer: (open) => {
         petDrawer.classList.toggle('open', open);
-        if (open) renderPetDrawer();
+        if (open) {
+          const dc = document.getElementById('drawer-close');
+          if (dc) dc.click();
+          renderPetDrawer();
+        }
       },
       petRig, fgHudGroup, hwMeshes, setHackExpression, spawnHackSpark, nextSweetTalkLine, setFaceExpr: setFpeFaceExpr, setProtagonistOverlay, clearProtagonistOverlay, getFaceState, getDoll: () => fpeDoll, getMascot: () => v5Mascot, syncTheme: (pal) => {
+        if (petSpark && petSpark.material && petSpark.material.userData) setPetSparkText(petSpark.material.userData.text || ':3 +XP');
         if (!pal) return;
         const cR = new THREE.Color(pal.r || '#ff1e38');
         const cA = new THREE.Color(pal.a || '#f4f6fa');

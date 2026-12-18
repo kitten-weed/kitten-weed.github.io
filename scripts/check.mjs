@@ -17,6 +17,7 @@ const HTML_FILES = [
   'apps/br3w/index.html',
   'apps/f4ll/index.html',
   'apps/b3ll/index.html',
+  'apps/st0mp/index.html',
 ];
 const JSON_FILES = ['apps/r4tmaker/data/polyfork-index.json'];
 
@@ -107,6 +108,7 @@ const unlockPages = [
   ['apps/ratrng/index.html', '../shared/'],
   ['apps/br3w/index.html', '../shared/'],
   ['apps/f4ll/index.html', '../shared/'],
+  ['apps/st0mp/index.html', '../shared/'],
 ];
 for (const [rel, base] of unlockPages) {
   const html = await readFile(join(ROOT, rel), 'utf8').catch(() => '');
